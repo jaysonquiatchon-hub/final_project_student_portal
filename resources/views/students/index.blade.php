@@ -22,6 +22,7 @@
         <label for="student-status" class="visually-hidden">Filter by status</label>
         <select id="student-status" name="status" class="form-select">
             <option value="">All statuses</option>
+
             @foreach (['active' => 'Active', 'inactive' => 'Inactive', 'dropped' => 'Dropped'] as $value => $label)
                 <option value="{{ $value }}" @selected($status === $value)>
                     {{ $label }}
@@ -32,7 +33,10 @@
 
     <div class="col-md-3 d-flex gap-2">
         <button type="submit" class="btn btn-primary">Search</button>
-        <a href="{{ route('students.index') }}" class="btn btn-outline-secondary">Clear</a>
+
+        <a href="{{ route('students.index') }}" class="btn btn-outline-secondary">
+            Clear
+        </a>
     </div>
 </form>
 
@@ -59,24 +63,22 @@
                     <td>{{ $student->email }}</td>
                     <td>{{ $student->program?->code ?? 'N/A' }}</td>
                     <td>{{ $student->year_level }}</td>
+
                     <td>
                         <span class="badge text-bg-{{ $student->status === 'active' ? 'success' : ($student->status === 'dropped' ? 'danger' : 'secondary') }}">
                             {{ ucfirst($student->status) }}
                         </span>
                     </td>
+
                     <td>{{ $student->created_at?->format('M j, Y') ?? '—' }}</td>
 
                     <td class="text-end text-nowrap">
                         @can('view', $student)
-                            <a href="{{ route('students.show', $student) }}" class="btn btn-sm btn-outline-primary">
-                                View
-                            </a>
+                            <a href="{{ route('students.show', $student) }}" class="btn btn-sm btn-outline-primary">View</a>
                         @endcan
 
                         @can('update', $student)
-                            <a href="{{ route('students.edit', $student) }}" class="btn btn-sm btn-outline-secondary">
-                                Edit
-                            </a>
+                            <a href="{{ route('students.edit', $student) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
                         @endcan
                     </td>
                 </tr>

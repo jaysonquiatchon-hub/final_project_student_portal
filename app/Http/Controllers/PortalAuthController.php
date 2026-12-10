@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\EnrollmentApplication;
 use App\Models\Student;
 use App\Models\User;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -39,6 +42,83 @@ class PortalAuthController extends Controller
     {
         return view('portal.register');
     }
+
+    // ==========================================
+    // PASSWORD RESET
+    // ==========================================
+
+    public function showLinkRequestForm(): View
+    {
+        return view('portal.passwords.email');
+    }
+
+    public function sendResetLinkEmail(Request $request): RedirectResponse
+    {
+        $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+        ]);
+
+        $status = Password::sendResetLink(
+            $request->only('email')
+        );
+
+        if ($status === Password::RESET_LINK_SENT) {
+            return back()->with('status', __($status));
+        }
+
+        return back()->withErrors([
+            'email' => __($status),
+        ]);
+    }
+
+    public function showResetForm(Request $request, string $token): View
+    {
+        return view('portal.passwords.reset', [
+            'token' => $token,
+            'email' => $request->query('email'),
+        ]);
+    }
+
+    public function resetPassword(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'token' => ['required'],
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $resetRole = null;
+
+        $status = Password::reset(
+            $data,
+            function (User $user, string $password) use (&$resetRole): void {
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                ]);
+
+                $user->setRememberToken(Str::random(60));
+                $user->save();
+
+                $resetRole = $user->role;
+
+                event(new PasswordReset($user));
+            }
+        );
+
+        if ($status === Password::PASSWORD_RESET) {
+            return redirect()
+                ->route($resetRole === 'admin' ? 'admin.login' : 'student.login')
+                ->with('success', __($status));
+        }
+
+        return back()->withErrors([
+            'email' => __($status),
+        ]);
+    }
+
+    // ==========================================
+    // STUDENT REGISTRATION
+    // ==========================================
 
     public function register(Request $request): RedirectResponse
     {
@@ -115,6 +195,7 @@ class PortalAuthController extends Controller
             ]);
 
             $student->update(['user_id' => $user->id]);
+
             EnrollmentApplication::query()
                 ->where('student_id', $student->id)
                 ->where('status', 'approved')
@@ -124,6 +205,10 @@ class PortalAuthController extends Controller
         return redirect()->route('student.login')
             ->with('success', 'Your student account has been created. Sign in with your email and password.');
     }
+
+    // ==========================================
+    // LOGIN
+    // ==========================================
 
     public function studentLogin(Request $request): RedirectResponse
     {
@@ -135,10 +220,16 @@ class PortalAuthController extends Controller
         return $this->loginForRole($request, 'admin');
     }
 
+    // ==========================================
+    // LOGOUT
+    // ==========================================
+
     public function logout(Request $request): RedirectResponse
     {
         $wasAdmin = $request->user()?->role === 'admin';
+
         Auth::logout();
+
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
@@ -146,11 +237,16 @@ class PortalAuthController extends Controller
             ->with('success', 'You have been signed out.');
     }
 
+    // ==========================================
+    // LOGIN VALIDATION
+    // ==========================================
+
     private function loginForRole(Request $request, string $expectedRole): RedirectResponse
     {
         $identifierPrompt = $expectedRole === 'admin'
             ? 'email address'
             : 'email address or student ID';
+
         $credentials = $request->validate([
             'username' => ['required', 'string', 'max:255'],
             'password' => ['required', 'string'],
@@ -160,17 +256,25 @@ class PortalAuthController extends Controller
         ]);
 
         $username = mb_strtolower(trim($credentials['username']));
-        $user = User::query()->whereRaw('LOWER(email) = ?', [$username])->first();
+
+        $user = User::query()
+            ->whereRaw('LOWER(email) = ?', [$username])
+            ->first();
 
         if (! $user && $expectedRole === 'student') {
             $student = Student::query()
                 ->whereRaw('LOWER(student_id) = ?', [$username])
                 ->orWhereRaw('LOWER(student_number) = ?', [$username])
                 ->first();
+
             $user = $student?->user;
         }
 
-        if (! $user || $user->role !== $expectedRole || ! Hash::check($credentials['password'], $user->password)) {
+        if (
+            ! $user
+            || $user->role !== $expectedRole
+            || ! Hash::check($credentials['password'], $user->password)
+        ) {
             throw ValidationException::withMessages([
                 'username' => $expectedRole === 'admin'
                     ? 'The email address or password is incorrect.'
@@ -180,6 +284,7 @@ class PortalAuthController extends Controller
 
         if ($expectedRole === 'student') {
             $student = $user->student;
+
             if (! $student || $student->status !== 'active') {
                 throw ValidationException::withMessages([
                     'username' => $student
@@ -190,9 +295,12 @@ class PortalAuthController extends Controller
         }
 
         Auth::login($user);
+
         $request->session()->regenerate();
         $request->session()->put('portal_access', true);
 
-        return redirect()->route($expectedRole === 'admin' ? 'dashboard' : 'student.dashboard');
+        return redirect()->route(
+            $expectedRole === 'admin' ? 'dashboard' : 'student.dashboard'
+        );
     }
 }

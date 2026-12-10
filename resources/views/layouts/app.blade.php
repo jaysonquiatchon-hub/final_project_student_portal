@@ -256,56 +256,74 @@
     </style>
 </head>
 <body>
-    <!-- Navigation Bar -->
-    <nav class="navbar navbar-expand-lg navbar-dark portal-navbar mb-4">
-        <div class="container">
-            <span class="navbar-brand fw-semibold">Student Portal</span>
-            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#portal-navigation" aria-controls="portal-navigation" aria-expanded="false" aria-label="Toggle navigation"><span class="navbar-toggler-icon"></span></button>
-            <div class="collapse navbar-collapse" id="portal-navigation">
-                <div class="navbar-nav me-auto gap-lg-3">
-                    @guest
-                        @unless(request()->routeIs('student.login', 'admin.login'))
-                            <a href="{{ route('student.login') }}" class="nav-link portal-nav-link">Student Login</a>
-                            <a href="{{ route('enrollment.create') }}" class="nav-link portal-nav-link">Apply for Enrollment</a>
-                            <a href="{{ route('enrollment.status') }}" class="nav-link portal-nav-link">Check Application Status</a>
+
+    {{-- Hide the navigation bar on password recovery pages --}}
+    @unless(request()->routeIs('password.request', 'password.reset'))
+        <!-- Navigation Bar -->
+        <nav class="navbar navbar-expand-lg navbar-dark portal-navbar mb-4">
+            <div class="container">
+                <span class="navbar-brand fw-semibold">Student Portal</span>
+
+                <button class="navbar-toggler" type="button"
+                    data-bs-toggle="collapse"
+                    data-bs-target="#portal-navigation"
+                    aria-controls="portal-navigation"
+                    aria-expanded="false"
+                    aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <div class="collapse navbar-collapse" id="portal-navigation">
+                    <div class="navbar-nav me-auto gap-lg-3">
+                        @guest
+                            @unless(request()->routeIs('student.login', 'admin.login'))
+                                <a href="{{ route('student.login') }}" class="nav-link portal-nav-link">Student Login</a>
+                                <a href="{{ route('enrollment.create') }}" class="nav-link portal-nav-link">Apply for Enrollment</a>
+                                <a href="{{ route('enrollment.status') }}" class="nav-link portal-nav-link">Check Application Status</a>
+                            @endunless
+                        @endguest
+
+                        @auth
+                            <a
+                                href="{{ auth()->user()?->role === 'student' ? route('student.dashboard') : route('dashboard') }}"
+                                @class(['nav-link', 'portal-nav-link', 'active' => request()->routeIs('dashboard', 'student.dashboard')])
+                                @if (request()->routeIs('dashboard', 'student.dashboard')) aria-current="page" @endif
+                            >Dashboard</a>
+                        @endauth
+
+                        @unless(auth()->user()?->role === 'student' || request()->routeIs('student.login', 'admin.login'))
+                            <a
+                                href="{{ auth()->user()?->role === 'admin' ? route('courses.index') : route('catalog.courses.index') }}"
+                                @class(['nav-link', 'portal-nav-link', 'active' => request()->routeIs('courses.*', 'catalog.courses.index')])
+                                @if (request()->routeIs('courses.*', 'catalog.courses.index')) aria-current="page" @endif
+                            >Courses</a>
                         @endunless
-                    @endguest
+
+                        @if(auth()->user()?->role === 'admin')
+                            <a
+                                href="{{ route('admin.enrollment-applications.index') }}"
+                                @class(['nav-link', 'portal-nav-link', 'active' => request()->routeIs('admin.enrollment-applications.*')])
+                                @if (request()->routeIs('admin.enrollment-applications.*')) aria-current="page" @endif
+                            >Enrollment Applications</a>
+
+                            <a
+                                href="{{ route('students.index') }}"
+                                @class(['nav-link', 'portal-nav-link', 'active' => request()->routeIs('students.*')])
+                                @if (request()->routeIs('students.*')) aria-current="page" @endif
+                            >Students</a>
+                        @endif
+                    </div>
+
                     @auth
-                        <a
-                            href="{{ auth()->user()?->role === 'student' ? route('student.dashboard') : route('dashboard') }}"
-                            @class(['nav-link', 'portal-nav-link', 'active' => request()->routeIs('dashboard', 'student.dashboard')])
-                            @if (request()->routeIs('dashboard', 'student.dashboard')) aria-current="page" @endif
-                        >Dashboard</a>
+                        <form action="{{ route('portal.logout') }}" method="POST" class="d-inline ms-auto">
+                            @csrf
+                            <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
+                        </form>
                     @endauth
-                    @unless(auth()->user()?->role === 'student' || request()->routeIs('student.login', 'admin.login'))
-                        <a
-                            href="{{ auth()->user()?->role === 'admin' ? route('courses.index') : route('catalog.courses.index') }}"
-                            @class(['nav-link', 'portal-nav-link', 'active' => request()->routeIs('courses.*', 'catalog.courses.index')])
-                            @if (request()->routeIs('courses.*', 'catalog.courses.index')) aria-current="page" @endif
-                        >Courses</a>
-                    @endunless
-                @if(auth()->user()?->role === 'admin')
-                    <a
-                        href="{{ route('admin.enrollment-applications.index') }}"
-                        @class(['nav-link', 'portal-nav-link', 'active' => request()->routeIs('admin.enrollment-applications.*')])
-                        @if (request()->routeIs('admin.enrollment-applications.*')) aria-current="page" @endif
-                    >Enrollment Applications</a>
-                    <a
-                        href="{{ route('students.index') }}"
-                        @class(['nav-link', 'portal-nav-link', 'active' => request()->routeIs('students.*')])
-                        @if (request()->routeIs('students.*')) aria-current="page" @endif
-                    >Students</a>
-                @endif
                 </div>
-            @auth
-                <form action="{{ route('portal.logout') }}" method="POST" class="d-inline ms-auto">
-                    @csrf
-                    <button type="submit" class="btn btn-outline-light btn-sm">Logout</button>
-                </form>
-            @endauth
             </div>
-        </div>
-    </nav>
+        </nav>
+    @endunless
 
     <!-- Main Container -->
     <main class="container portal-main">
@@ -387,7 +405,9 @@
             });
         });
     </script>
+
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+
     @if ($flashMessages->isNotEmpty())
         <script>
             document.querySelectorAll('.portal-flash-toast').forEach((toast) => {
