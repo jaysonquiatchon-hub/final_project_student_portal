@@ -6,6 +6,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\EnrollmentApplicationController;
 use App\Http\Controllers\EnrollmentApplicationDocumentController;
 use App\Http\Controllers\PortalAuthController;
+use App\Http\Controllers\PsgcController;
 use App\Http\Controllers\StudentController;
 use App\Http\Controllers\StudentPortalController;
 use App\Http\Middleware\EnsureUserRole;
@@ -13,6 +14,26 @@ use Illuminate\Support\Facades\Route;
 
 // Public Welcome Page
 Route::get('/', fn () => view('welcome'));
+
+// ==========================================
+// PSGC THIRD-PARTY API ROUTES
+// ==========================================
+Route::prefix('psgc')
+    ->name('psgc.')
+    ->middleware('throttle:60,1')
+    ->group(function () {
+
+        Route::get('/provinces', [PsgcController::class, 'provinces'])
+            ->name('provinces');
+
+        Route::get('/provinces/{provinceCode}/cities', [PsgcController::class, 'cities'])
+            ->whereNumber('provinceCode')
+            ->name('cities');
+
+        Route::get('/cities/{cityCode}/barangays', [PsgcController::class, 'barangays'])
+            ->whereNumber('cityCode')
+            ->name('barangays');
+    });
 
 // ==========================================
 // AUTHENTICATION ROUTES
@@ -75,7 +96,7 @@ Route::middleware(['auth', 'portal.access', EnsureUserRole::class.':admin'])->gr
     Route::resource('courses', CourseController::class)->except(['show', 'destroy']);
     Route::post('/courses/{course}/archive', [CourseController::class, 'archive'])->name('courses.archive');
 
-    // Students Management (Kasama na rito ang index, create, store, show, edit, update, destroy)
+    // Students Management
     Route::resource('students', StudentController::class)->except(['create', 'store', 'destroy']);
     Route::post('/students/{student}/enroll', [StudentController::class, 'enroll'])->name('students.enroll');
     Route::post('/students/{student}/enrollments/{enrollment}/courses/{course}/grade', [StudentController::class, 'updateEnrollmentGrade'])
