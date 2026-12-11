@@ -33,6 +33,13 @@ class CourseController extends Controller
         ]);
     }
 
+    public function show(Course $course): View
+    {
+        return view('courses.show', [
+            'course' => $course->load('program'),
+        ]);
+    }
+
     public function store(Request $request): RedirectResponse
     {
         Course::create($this->validatedData($request) + ['status' => 'active']);
@@ -77,6 +84,11 @@ class CourseController extends Controller
         $course->update(['status' => 'archived']);
 
         return redirect()->route('courses.index')->with('success', 'Course archived.');
+    }
+
+    public function destroy(Course $course): RedirectResponse
+    {
+        return $this->archive($course);
     }
 
     private function validatedData(Request $request, ?Course $course = null): array

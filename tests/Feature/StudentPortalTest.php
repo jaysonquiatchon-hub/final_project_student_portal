@@ -30,7 +30,8 @@ class StudentPortalTest extends TestCase
             ->assertSee('Student Login')
             ->assertSee('action="'.route('student.login.submit').'"', false)
             ->assertDontSee('Administrator login')
-            ->assertSee('Create student account')
+            ->assertSee('Start an application')
+            ->assertDontSee('Create student account')
             ->assertDontSee('>Courses</a>', false)
             ->assertDontSee('Demo Credentials')
             ->assertDontSee('password123');
@@ -70,6 +71,31 @@ class StudentPortalTest extends TestCase
         $this->post(route('portal.logout'))
             ->assertRedirect(route('admin.login'))
             ->assertSessionMissing('portal_access');
+    }
+
+    public function test_password_change_and_reset_forms_can_toggle_password_visibility(): void
+    {
+        $student = User::factory()->create([
+            'role' => 'student',
+            'must_change_password' => true,
+        ]);
+
+        $this->actingAs($student)
+            ->get(route('student.password.change'))
+            ->assertOk()
+            ->assertSee('data-password-toggle="current_password"', false)
+            ->assertSee('data-password-toggle="password"', false)
+            ->assertSee('data-password-toggle="password_confirmation"', false)
+            ->assertSee("input.type = visible ? 'text' : 'password';", false);
+
+        $this->get(route('password.reset', [
+            'token' => 'test-reset-token',
+            'email' => $student->email,
+        ]))
+            ->assertOk()
+            ->assertSee('data-password-toggle="password"', false)
+            ->assertSee('data-password-toggle="password_confirmation"', false)
+            ->assertSee("input.type = visible ? 'text' : 'password';", false);
     }
 
     public function test_navigation_places_course_and_student_links_next_to_the_portal_title(): void
@@ -351,7 +377,7 @@ class StudentPortalTest extends TestCase
             ->assertDontSee($archivedCourse->title);
     }
 
-    public function test_subjects_with_student_history_cannot_be_changed_or_deleted(): void
+    public function test_subjects_with_student_history_cannot_be_changed_or_permanently_deleted(): void
     {
         $program = $this->createProgram('BSIT');
         $student = $this->createStudent($program);
@@ -370,11 +396,19 @@ class StudentPortalTest extends TestCase
             ])
             ->assertSessionHasErrors('course');
 
-        $this->delete('/courses/'.$course->id)->assertMethodNotAllowed();
+        $this->delete('/courses/'.$course->id)->assertRedirect('/courses');
         $this->delete('/programs/'.$program->id)->assertNotFound();
 
         $this->assertDatabaseHas('programs', ['id' => $program->id]);
-        $this->assertDatabaseHas('courses', ['id' => $course->id, 'title' => 'IT101 Course']);
+        $this->assertDatabaseHas('courses', [
+            'id' => $course->id,
+            'title' => 'IT101 Course',
+            'status' => 'archived',
+        ]);
+        $this->assertDatabaseHas('course_student', [
+            'student_id' => $student->id,
+            'course_id' => $course->id,
+        ]);
     }
 
     public function test_admin_can_edit_students_without_manual_creation_or_deletion(): void

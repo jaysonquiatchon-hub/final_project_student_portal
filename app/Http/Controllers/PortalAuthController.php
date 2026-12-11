@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\EnrollmentApplication;
 use App\Models\Student;
 use App\Models\User;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
@@ -38,9 +36,17 @@ class PortalAuthController extends Controller
         ]);
     }
 
-    public function create(): View
+    public function create(): RedirectResponse
     {
-        return view('portal.register');
+        return redirect()->route('student.login')->with(
+            'status',
+            'Student portal accounts are created automatically after an enrollment application is approved. Check your email for your login details.',
+        );
+    }
+
+    public function register(): RedirectResponse
+    {
+        return $this->create();
     }
 
     // ==========================================
@@ -116,94 +122,46 @@ class PortalAuthController extends Controller
         ]);
     }
 
-    // ==========================================
-    // STUDENT REGISTRATION
-    // ==========================================
-
-    public function register(Request $request): RedirectResponse
+    public function showPasswordChange(Request $request): View|RedirectResponse
     {
-        $request->merge([
-            'student_number' => mb_strtoupper(trim((string) $request->input('student_number', ''))),
-            'first_name' => trim(strip_tags((string) $request->input('first_name', ''))),
-            'last_name' => trim(strip_tags((string) $request->input('last_name', ''))),
-            'email' => mb_strtolower(trim((string) $request->input('email', ''))),
-        ]);
+        if (! $request->user()->must_change_password) {
+            return redirect()->route('student.dashboard');
+        }
+
+        return view('portal.password-change');
+    }
+
+    public function updatePassword(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        if (! $user->must_change_password) {
+            return redirect()->route('student.dashboard');
+        }
 
         $data = $request->validate([
-            'student_number' => ['required', 'string', 'max:20', 'regex:/^[A-Z0-9-]+$/'],
-            'first_name' => ['required', 'string', 'max:60'],
-            'last_name' => ['required', 'string', 'max:60'],
-            'email' => ['required', 'email:rfc', 'max:255'],
-            'password' => ['required', 'string', 'min:8', 'confirmed'],
-        ], [
-            'student_number.required' => 'Enter the student number shown in your enrollment approval.',
-            'student_number.regex' => 'Enter a valid student number using letters, numbers, or hyphens.',
-            'email.email' => 'Enter a valid email address, such as name@example.com.',
-            'password.confirmed' => 'The password confirmation does not match.',
+            'current_password' => ['required', 'string'],
+            'password' => ['required', 'string', 'min:8', 'confirmed', 'different:current_password'],
         ]);
 
-        DB::transaction(function () use ($data): void {
-            $student = Student::query()
-                ->where(function ($query) use ($data): void {
-                    $query->whereRaw('UPPER(student_number) = ?', [$data['student_number']])
-                        ->orWhereRaw('UPPER(student_id) = ?', [$data['student_number']]);
-                })
-                ->lockForUpdate()
-                ->first();
-
-            if (! $student || mb_strtolower($student->email) !== $data['email']) {
-                throw ValidationException::withMessages([
-                    'student_number' => 'Student account creation is available only after an enrollment application is approved. Check your application status using the application number and email address.',
-                ]);
-            }
-
-            $application = EnrollmentApplication::query()
-                ->where('student_id', $student->id)
-                ->where('status', 'approved')
-                ->whereRaw('LOWER(email) = ?', [$data['email']])
-                ->latest('approved_at')
-                ->first();
-
-            if (! $application || $student->status !== 'active') {
-                throw ValidationException::withMessages([
-                    'student_number' => 'Student account creation is available only after an enrollment application is approved. Check your application status using the application number and email address.',
-                ]);
-            }
-
-            if (
-                mb_strtolower($student->first_name) !== mb_strtolower($data['first_name'])
-                || mb_strtolower($student->last_name) !== mb_strtolower($data['last_name'])
-                || mb_strtolower($application->first_name) !== mb_strtolower($data['first_name'])
-                || mb_strtolower($application->last_name) !== mb_strtolower($data['last_name'])
-            ) {
-                throw ValidationException::withMessages([
-                    'first_name' => 'Your name must match the approved enrollment record.',
-                ]);
-            }
-
-            if ($student->user_id || User::query()->whereRaw('LOWER(email) = ?', [$data['email']])->exists()) {
-                throw ValidationException::withMessages([
-                    'email' => 'An account already exists for this email address. Please sign in instead.',
-                ]);
-            }
-
-            $user = User::create([
-                'name' => $student->full_name,
-                'email' => $data['email'],
-                'password' => $data['password'],
-                'role' => 'student',
+        if (! Hash::check($data['current_password'], $user->password)) {
+            throw ValidationException::withMessages([
+                'current_password' => 'The current password is incorrect.',
             ]);
+        }
 
-            $student->update(['user_id' => $user->id]);
+        $user->forceFill([
+            'password' => $data['password'],
+            'must_change_password' => false,
+        ])->save();
 
-            EnrollmentApplication::query()
-                ->where('student_id', $student->id)
-                ->where('status', 'approved')
-                ->update(['applicant_user_id' => $user->id]);
-        });
+        $user->enrollmentApplications()
+            ->whereNotNull('sample_password')
+            ->update(['sample_username' => null, 'sample_password' => null]);
 
-        return redirect()->route('student.login')
-            ->with('success', 'Your student account has been created. Sign in with your email and password.');
+        $request->session()->regenerate();
+
+        return redirect()->route('student.dashboard')
+            ->with('success', 'Your password has been changed successfully.');
     }
 
     // ==========================================
@@ -298,6 +256,10 @@ class PortalAuthController extends Controller
 
         $request->session()->regenerate();
         $request->session()->put('portal_access', true);
+
+        if ($expectedRole === 'student' && $user->must_change_password) {
+            return redirect()->route('student.password.change');
+        }
 
         return redirect()->route(
             $expectedRole === 'admin' ? 'dashboard' : 'student.dashboard'

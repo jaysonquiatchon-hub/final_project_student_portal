@@ -34,7 +34,7 @@ class StoreEnrollmentApplicationRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:60'],
             'suffix' => ['nullable', 'string', 'max:20'],
             'birth_date' => ['required', 'date'],
-            'gender' => ['required', 'string'],
+            'gender' => ['required', Rule::in(['Male', 'Female'])],
             'civil_status' => ['nullable', 'string'],
             'nationality' => ['nullable', 'string', 'max:80'],
             'email' => ['required', 'email:rfc', 'max:255'],

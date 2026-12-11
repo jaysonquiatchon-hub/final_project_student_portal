@@ -47,6 +47,10 @@
                         </p>
                     </div>
 
+                    @if (session('status'))
+                        <div class="alert alert-info" role="status">{{ session('status') }}</div>
+                    @endif
+
                     <form action="{{ route($loginRoute) }}" method="POST">
                         @csrf
 
@@ -132,10 +136,6 @@
                             </p>
 
                             <div class="d-grid gap-2 auth-link-list">
-                                <a href="{{ route('portal.register') }}" class="btn btn-outline-primary">
-                                    Create student account
-                                </a>
-
                                 <a href="{{ route('enrollment.create') }}" class="btn btn-outline-secondary">
                                     Start an application
                                 </a>
@@ -170,20 +170,4 @@
     </div>
 </div>
 
-<script>
-    document.querySelectorAll('[data-password-toggle]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const input = document.getElementById(button.dataset.passwordToggle);
-            const visible = input.type === 'password';
-
-            input.type = visible ? 'text' : 'password';
-
-            button.setAttribute('aria-pressed', String(visible));
-            button.setAttribute(
-                'aria-label',
-                visible ? 'Hide password' : 'Show password'
-            );
-        });
-    });
-</script>
 @endsection

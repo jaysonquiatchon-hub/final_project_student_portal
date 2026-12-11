@@ -76,7 +76,7 @@
                                 <label for="gender" class="form-label">Gender *</label>
                                 <select id="gender" name="gender" class="form-select @error('gender') is-invalid @enderror" required>
                                     <option value="">Select gender</option>
-                                    @foreach(['Female', 'Male', 'Non-binary', 'Prefer not to say'] as $gender)
+                                    @foreach(['Male', 'Female'] as $gender)
                                         <option value="{{ $gender }}" @selected(old('gender', $draft['gender'] ?? '') === $gender)>
                                             {{ $gender }}
                                         </option>

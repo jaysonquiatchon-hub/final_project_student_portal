@@ -24,6 +24,10 @@ class EnsureStudentPortalAccess
             ]);
         }
 
+        if ($request->user()?->role === 'student' && $request->user()->must_change_password) {
+            return redirect()->route('student.password.change');
+        }
+
         return $next($request);
     }
 }

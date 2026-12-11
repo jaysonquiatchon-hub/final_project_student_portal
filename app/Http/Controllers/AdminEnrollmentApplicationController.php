@@ -193,7 +193,8 @@ class AdminEnrollmentApplicationController extends Controller
             return $redirect;
         }
 
-        $approvedApplication = DB::transaction(function () use ($application, $request): EnrollmentApplication {
+        $temporaryPassword = null;
+        $approvedApplication = DB::transaction(function () use ($application, $request, &$temporaryPassword): EnrollmentApplication {
             $lockedApplication = EnrollmentApplication::query()->lockForUpdate()->findOrFail($application->id);
 
             if (! in_array($lockedApplication->status, ['pending', 'under_review'], true)) {
@@ -297,11 +298,30 @@ class AdminEnrollmentApplicationController extends Controller
                 ]);
             }
 
-            $studentId = $student->student_id;
+            $linkedUser = $student->user;
+            if ($linkedUser && ! $linkedUser->isStudent()) {
+                throw ValidationException::withMessages([
+                    'action' => 'The applicant student profile is linked to a non-student account. Resolve the existing account before approving this application.',
+                ]);
+            }
 
-            $student->user?->update([
+            $user ??= $linkedUser;
+            if (! $user) {
+                $temporaryPassword = Str::password(16, true, true, false);
+                $user = User::create([
+                    'name' => $lockedApplication->full_name,
+                    'email' => $lockedApplication->email,
+                    'password' => $temporaryPassword,
+                    'role' => 'student',
+                    'must_change_password' => true,
+                ]);
+
+                $student->update(['user_id' => $user->id]);
+            }
+
+            $user->update([
                 'name' => $lockedApplication->full_name,
-                'email' => $student->email,
+                'email' => $lockedApplication->email,
             ]);
 
             $enrollment = Enrollment::create([
@@ -325,9 +345,10 @@ class AdminEnrollmentApplicationController extends Controller
 
             $lockedApplication->update([
                 'student_id' => $student->id,
+                'applicant_user_id' => $user->id,
                 'status' => 'approved',
-                'sample_username' => null,
-                'sample_password' => null,
+                'sample_username' => $temporaryPassword ? $user->email : null,
+                'sample_password' => $temporaryPassword,
                 'approved_by' => $request->user()->id,
                 'approved_at' => now(),
             ]);
@@ -337,7 +358,7 @@ class AdminEnrollmentApplicationController extends Controller
 
         $history = $this->sendEnrollmentEmail(
             $approvedApplication,
-            new EnrollmentApplicationApproved($approvedApplication),
+            new EnrollmentApplicationApproved($approvedApplication, $temporaryPassword),
             'Enrollment Confirmation',
             'Enrollment Confirmation',
         );
@@ -365,7 +386,7 @@ class AdminEnrollmentApplicationController extends Controller
 
             $history = $this->sendEnrollmentEmail(
                 $freshApplication,
-                new EnrollmentApplicationApproved($freshApplication),
+                new EnrollmentApplicationApproved($freshApplication, $freshApplication->sample_password),
                 'Enrollment Confirmation',
                 'Enrollment Confirmation',
             );

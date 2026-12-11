@@ -11,19 +11,21 @@ Your enrollment application (**{{ $application->application_number }}**) has bee
 - **Semester:** {{ $application->semester }}
 - **School Year:** {{ $application->school_year }}
 
-@if ($application->applicant_user_id)
-You can sign in to the Student Portal using the email address and password already associated with your account.
+You can sign in to the Student Portal using these credentials:
+
+- **Email:** {{ $application->email }}
+
+@if ($temporaryPassword)
+- **Temporary password:** {{ $temporaryPassword }}
+
+For your security, change this temporary password immediately after your first login. The portal will require you to set a new password before you can continue.
+@else
+Your portal account already exists. Sign in using your current password.
+@endif
 
 @component('mail::button', ['url' => route('student.login')])
 Student Login
 @endcomponent
-@else
-Create your student account using the same first name, last name, email address, and student number listed in this approval. You will choose your own password during registration.
-
-@component('mail::button', ['url' => route('portal.register')])
-Create Student Account
-@endcomponent
-@endif
 
 Thank you,<br>
 {{ config('app.name') }}

@@ -41,7 +41,18 @@ class EnrollmentApplicationFlowTest extends TestCase
             ->assertSee('Contact')
             ->assertSee('Academic')
             ->assertSee('Subjects')
-            ->assertSee('Review');
+            ->assertSee('Review')
+            ->assertSee('<option value="Male"', false)
+            ->assertSee('<option value="Female"', false)
+            ->assertDontSee('<option value="Non-binary"', false)
+            ->assertDontSee('<option value="Prefer not to say"', false);
+
+        $this->post('/enrollment/step/1', [
+            'first_name' => 'Alex',
+            'last_name' => 'Applicant',
+            'birth_date' => '2005-05-10',
+            'gender' => 'Non-binary',
+        ])->assertSessionHasErrors('gender');
 
         $this->assertGuest();
     }
@@ -345,7 +356,7 @@ class EnrollmentApplicationFlowTest extends TestCase
             'email' => 'applicant@example.test',
             'password' => 'secure-password',
             'password_confirmation' => 'secure-password',
-        ])->assertSessionHasErrors('student_number');
+        ])->assertRedirect('/student/login')->assertSessionHas('status');
         $this->assertDatabaseCount('users', 0);
 
         $document = $application->documents()->firstOrFail();
@@ -362,8 +373,16 @@ class EnrollmentApplicationFlowTest extends TestCase
         $student = Student::findOrFail($application->student_id);
         $this->assertSame('approved', $application->status);
         $this->assertSame('active', $student->status);
-        $this->assertNull($application->sample_username);
+        $this->assertSame($application->email, $application->sample_username);
+        $this->assertNotNull($application->sample_password);
+        $this->assertDatabaseHas('users', [
+            'id' => $application->applicant_user_id,
+            'email' => $application->email,
+            'role' => 'student',
+            'must_change_password' => true,
+        ]);
 
+        $temporaryPassword = $application->sample_password;
         $this->post('/portal/register', [
             'first_name' => 'Juan',
             'last_name' => 'Cruz',
@@ -371,16 +390,36 @@ class EnrollmentApplicationFlowTest extends TestCase
             'email' => 'applicant@example.test',
             'password' => 'secure-password',
             'password_confirmation' => 'secure-password',
-        ])->assertRedirect('/student/login');
+        ])->assertRedirect('/student/login')->assertSessionHas('status');
 
-        $studentUser = User::where('email', 'applicant@example.test')->firstOrFail();
+        $studentUser = User::findOrFail($application->applicant_user_id);
         $this->assertSame($studentUser->id, $student->fresh()->user_id);
         $this->assertSame($studentUser->id, $application->fresh()->applicant_user_id);
-        $this->assertTrue(Hash::check('secure-password', $studentUser->password));
+        $this->assertTrue(Hash::check($temporaryPassword, $studentUser->password));
+        Mail::assertSent(EnrollmentApplicationApproved::class, fn (EnrollmentApplicationApproved $mail): bool => $mail->temporaryPassword === $temporaryPassword);
         $this->post('/student/login', [
-            'username' => 'applicant@example.test',
-            'password' => 'secure-password',
-        ])->assertRedirect('/student/dashboard');
+            'username' => $studentUser->email,
+            'password' => $temporaryPassword,
+        ])->assertRedirect(route('student.password.change'));
+        $this->get('/student/dashboard')
+            ->assertRedirect(route('student.password.change'));
+        $this->get(route('student.password.change'))
+            ->assertOk()
+            ->assertSee('Change your temporary password');
+        $this->put(route('student.password.update'), [
+            'current_password' => 'incorrect-temporary-password',
+            'password' => 'new-secure-password',
+            'password_confirmation' => 'new-secure-password',
+        ])->assertSessionHasErrors('current_password');
+        $this->get('/student/dashboard')
+            ->assertRedirect(route('student.password.change'));
+        $this->put(route('student.password.update'), [
+            'current_password' => $temporaryPassword,
+            'password' => 'new-secure-password',
+            'password_confirmation' => 'new-secure-password',
+        ])->assertRedirect(route('student.dashboard'));
+        $this->assertFalse($studentUser->fresh()->must_change_password);
+        $this->assertNull($application->fresh()->sample_password);
         $this->get('/student/dashboard')
             ->assertOk()
             ->assertDontSee('Apply / Submit Requirements')
@@ -473,8 +512,8 @@ class EnrollmentApplicationFlowTest extends TestCase
         $this->assertSame($admin->id, $application->approved_by);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{5}$/', $student->student_id);
         $this->assertSame('Dela', $student->middle_name);
-        $this->assertNull($application->sample_username);
-        $this->assertNull($application->sample_password);
+        $this->assertSame($application->email, $application->sample_username);
+        $this->assertNotNull($application->sample_password);
         $this->assertSame('enrolled', $enrollment->status);
         $this->assertSame($application->school_year, $enrollment->academic_year);
         $this->assertSame($application->semester, $enrollment->term);
@@ -482,7 +521,12 @@ class EnrollmentApplicationFlowTest extends TestCase
             'enrollment_id' => $enrollment->id,
             'course_id' => $application->subjects()->value('courses.id'),
         ]);
-        $this->assertDatabaseMissing('users', ['email' => $application->email]);
+        $this->assertDatabaseHas('users', [
+            'id' => $application->applicant_user_id,
+            'email' => $application->email,
+            'role' => 'student',
+            'must_change_password' => true,
+        ]);
         $this->assertDatabaseHas('email_histories', [
             'enrollment_application_id' => $application->id,
             'recipient' => $application->email,
@@ -491,12 +535,14 @@ class EnrollmentApplicationFlowTest extends TestCase
         Mail::assertSent(EnrollmentApplicationApproved::class, fn (EnrollmentApplicationApproved $mail): bool => $mail->hasTo($application->email)
         );
 
-        $message = (new EnrollmentApplicationApproved($application->fresh(['student', 'program'])))->render();
+        $temporaryPassword = $application->sample_password;
+        $message = (new EnrollmentApplicationApproved($application->fresh(['student', 'program']), $temporaryPassword))->render();
         $this->assertStringContainsString($student->student_id, $message);
         $this->assertStringContainsString('Hello '.$application->first_name, $message);
-        $this->assertStringNotContainsString(route('student.login'), $message);
-        $this->assertStringContainsString('Create your student account', $message);
-        $this->assertStringContainsString(route('portal.register'), $message);
+        $this->assertStringContainsString($application->email, $message);
+        $this->assertStringContainsString($temporaryPassword, $message);
+        $this->assertStringContainsString('change this temporary password immediately', $message);
+        $this->assertStringContainsString(route('student.login'), $message);
     }
 
     public function test_rejection_requires_a_reason_and_does_not_create_student_or_enrollment(): void

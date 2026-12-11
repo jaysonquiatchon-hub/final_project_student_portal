@@ -8,8 +8,6 @@ Public Features
 
 Browse the public course catalog.
 
-Register a student account.
-
 Submit a five-step enrollment application.
 
 Upload required enrollment documents.
@@ -17,6 +15,8 @@ Upload required enrollment documents.
 Check application status using the application number and email address.
 
 Reset forgotten passwords.
+
+Student portal accounts are created automatically when an administrator approves an enrollment application.
 
 Student Features
 
@@ -26,13 +26,11 @@ View enrolled courses and posted grades.
 
 Update personal information and linked login details.
 
-Enroll in available courses when eligible.
-
 Administrator Features
 
 Manage student records.
 
-Manage course offerings.
+Create, view, update, and archive course offerings.
 
 Review submitted enrollment applications.
 
@@ -68,9 +66,9 @@ Automated unit and feature tests.
 
 Technology Requirements
 
-PHP 8.4.1 or newer
+PHP 8.4.28 (validated; PHP 8.4.1 or newer)
 
-Laravel 13
+Laravel Framework 13.32.0
 
 Composer
 
@@ -149,7 +147,7 @@ php artisan db:seed
 
 The default seeder loads the program catalog, course catalog, and configured administrator account.
 
-To add the optional 20 fictional student demo records, run:
+To add the optional 20 fictional student demo records with sample enrollments and courses, run:
 
 php artisan db:seed --class=StudentDemoSeeder
 
@@ -171,19 +169,21 @@ Application Information
 
 Enrollment Application
 
-Students can create an account through /portal/register and submit an enrollment application with the required documents.
+Applicants do not need to create a portal account before applying. They submit the five-step enrollment application with the required documents. When an administrator approves it, the system creates a student portal account and emails the applicant the email address and a temporary password. The student must change that password after the first login. The old /portal/register URL redirects applicants to the student login page with this information.
 
 The public enrollment form has five steps. Applicants select their program, year level, semester, and available courses before submitting their requirements.
 
 Common document requirements are configured in config/enrollment.php. Uploaded PDF, JPG, and PNG files are limited to 1 MB each, stored on the private local disk, and made available to administrators through the application review page.
 
-Applications remain pending until reviewed by an administrator. Approved applications can proceed to student and enrollment record creation.
+Applications remain pending until reviewed by an administrator. Approval creates or updates the student record, creates an enrollment, and provisions portal access.
 
 Academic Programs and Courses
 
 The application includes the supplied BSIT, BSCS, BSBA, BSA, and BSED curricula, including their first- through fourth-year course offerings.
 
 Course codes are unique within each program, allowing shared general education course codes to appear in multiple programs.
+
+Administrators can create, view, edit, and archive course offerings. Archiving removes a course from the active catalog while preserving records that refer to it.
 
 To load or refresh the program and course catalogs separately:
 

@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Course;
+use App\Models\Enrollment;
 use App\Models\Program;
 use App\Models\Student;
 use Illuminate\Database\Seeder;
@@ -56,7 +58,7 @@ class StudentDemoSeeder extends Seeder
         foreach ($students as $index => [$firstName, $lastName, $programCode, $yearLevel, $birthDate]) {
             $studentNumber = '2026-'.str_pad((string) (90001 + $index), 5, '0', STR_PAD_LEFT);
 
-            Student::firstOrCreate(
+            $student = Student::firstOrCreate(
                 ['student_number' => $studentNumber],
                 [
                     'first_name' => $firstName,
@@ -66,6 +68,47 @@ class StudentDemoSeeder extends Seeder
                     'year_level' => $yearLevel,
                     'program_id' => Program::where('code', $programCode)->value('id'),
                 ],
+            );
+
+            $firstCourse = Course::query()
+                ->where('program_id', $student->program_id)
+                ->where('year_level', $student->year_level)
+                ->where('status', 'active')
+                ->orderByRaw("CASE semester WHEN '1st' THEN 1 WHEN '2nd' THEN 2 ELSE 3 END")
+                ->orderBy('code')
+                ->firstOrFail();
+
+            $academicYear = now()->year.'-'.(now()->year + 1);
+            $enrollment = Enrollment::query()
+                ->where('student_id', $student->id)
+                ->where('academic_year', $academicYear)
+                ->where('term', $firstCourse->semester)
+                ->first();
+
+            if (! $enrollment) {
+                $enrollment = Enrollment::factory()->create([
+                    'reference_number' => sprintf('DEMO-ENR-%s-%05d', now()->year, $student->id),
+                    'student_id' => $student->id,
+                    'program_id' => $student->program_id,
+                    'academic_year' => $academicYear,
+                    'term' => $firstCourse->semester,
+                ]);
+            }
+
+            $courseIds = Course::query()
+                ->where('program_id', $student->program_id)
+                ->where('year_level', $student->year_level)
+                ->where('semester', $enrollment->term)
+                ->where('status', 'active')
+                ->orderBy('code')
+                ->limit(3)
+                ->pluck('id');
+
+            $enrollment->courses()->syncWithoutDetaching($courseIds->all());
+            $student->courses()->syncWithoutDetaching(
+                $courseIds->mapWithKeys(fn (int $courseId): array => [
+                    $courseId => ['enrollment_id' => $enrollment->id],
+                ])->all(),
             );
         }
     }

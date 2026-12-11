@@ -37,7 +37,7 @@
                             >
 
                             @error('email')
-                                <div class="invalid-feedback">
+                                <div class="d-block invalid-feedback">
                                     {{ $message }}
                                 </div>
                             @enderror
@@ -48,18 +48,23 @@
                                 New Password
                             </label>
 
-                            <input
-                                type="password"
-                                name="password"
-                                id="password"
-                                class="form-control auth-form-control @error('password') is-invalid @enderror"
-                                placeholder="Enter your new password"
-                                autocomplete="new-password"
-                                required
-                            >
+                            <div class="input-group">
+                                <input
+                                    type="password"
+                                    name="password"
+                                    id="password"
+                                    class="form-control auth-form-control @error('password') is-invalid @enderror"
+                                    placeholder="Enter your new password"
+                                    autocomplete="new-password"
+                                    required
+                                >
+                                <button class="btn btn-outline-secondary" type="button" data-password-toggle="password" aria-label="Show new password" aria-pressed="false">
+                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
 
                             @error('password')
-                                <div class="invalid-feedback">
+                                <div class="d-block invalid-feedback">
                                     {{ $message }}
                                 </div>
                             @enderror
@@ -70,15 +75,20 @@
                                 Confirm New Password
                             </label>
 
-                            <input
-                                type="password"
-                                name="password_confirmation"
-                                id="password_confirmation"
-                                class="form-control auth-form-control"
-                                placeholder="Confirm your new password"
-                                autocomplete="new-password"
-                                required
-                            >
+                            <div class="input-group">
+                                <input
+                                    type="password"
+                                    name="password_confirmation"
+                                    id="password_confirmation"
+                                    class="form-control auth-form-control"
+                                    placeholder="Confirm your new password"
+                                    autocomplete="new-password"
+                                    required
+                                >
+                                <button class="btn btn-outline-secondary" type="button" data-password-toggle="password_confirmation" aria-label="Show password confirmation" aria-pressed="false">
+                                    <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                </button>
+                            </div>
                         </div>
 
                         <div class="d-grid mt-4">

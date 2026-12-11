@@ -29,7 +29,7 @@ class UpdateEnrollmentApplicationRequest extends FormRequest
             'last_name' => ['required', 'string', 'max:60'],
             'suffix' => ['nullable', 'string', 'max:20'],
             'birth_date' => ['required', 'date', 'before:today'],
-            'gender' => ['required', Rule::in(['Female', 'Male', 'Non-binary', 'Prefer not to say'])],
+            'gender' => ['required', Rule::in(['Male', 'Female'])],
             'civil_status' => ['nullable', Rule::in(['Single', 'Married', 'Widowed', 'Separated', 'Divorced'])],
             'nationality' => ['nullable', 'string', 'max:80'],
             'email' => ['required', 'email:rfc', 'max:255'],

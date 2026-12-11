@@ -35,10 +35,10 @@
     @if($application->status === 'approved')
         <div class="alert alert-success mt-3">
             <strong>Student ID:</strong> {{ $application->student?->student_id }}
-            @if($application->applicant_user_id)
-                <div class="mt-2">The student already has portal access. They can sign in with their registered email and password.</div>
+            @if($application->applicant_user_id && ! $application->sample_password)
+                <div class="mt-2">The student already has portal access. They can sign in with their existing password.</div>
             @else
-                <div class="mt-2">The student can create a portal account after approval using their name, email address, and student number.</div>
+                <div class="mt-2">A student portal account is created automatically when the application is approved. Temporary login details are sent to the applicant by email.</div>
             @endif
         </div>
     @endif
@@ -49,7 +49,7 @@
             <button class="btn btn-success" type="button" data-bs-toggle="modal" data-bs-target="#approve-application">Approve Enrollment</button>
             <button class="btn btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#reject-application">Reject Enrollment</button>
         </div>
-        <div class="modal fade" id="approve-application" tabindex="-1" aria-labelledby="approve-application-label" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="approve-application-label">Approve this enrollment?</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>        <div class="modal-body">This will approve the official enrollment and generate a Student ID. If the applicant created a portal account, that access will remain available.</div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><form action="{{ route('admin.enrollment-applications.process', $application) }}" method="POST" class="approval-form">@csrf<input type="hidden" name="action" value="approve"><button class="btn btn-success approval-button">Approve</button></form></div></div></div></div>
+        <div class="modal fade" id="approve-application" tabindex="-1" aria-labelledby="approve-application-label" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><div class="modal-header"><h2 class="modal-title fs-5" id="approve-application-label">Approve this enrollment?</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>        <div class="modal-body">This will approve the official enrollment, generate a Student ID, and create a student portal account. The applicant will receive an email with temporary login details and must change the password after signing in.</div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><form action="{{ route('admin.enrollment-applications.process', $application) }}" method="POST" class="approval-form">@csrf<input type="hidden" name="action" value="approve"><button class="btn btn-success approval-button">Approve</button></form></div></div></div></div>
         <div class="modal fade" id="reject-application" tabindex="-1" aria-labelledby="reject-application-label" aria-hidden="true"><div class="modal-dialog modal-dialog-centered"><div class="modal-content"><form action="{{ route('admin.enrollment-applications.process', $application) }}" method="POST">@csrf<input type="hidden" name="action" value="reject"><div class="modal-header"><h2 class="modal-title fs-5" id="reject-application-label">Reject Enrollment</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div><div class="modal-body"><label for="rejection_reason" class="form-label">Reason for rejection *</label><textarea id="rejection_reason" name="rejection_reason" class="form-control" rows="4" required maxlength="2000"></textarea></div><div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Cancel</button><button class="btn btn-danger">Reject Enrollment</button></div></form></div></div></div></div>
     @endif
 

@@ -78,6 +78,14 @@ Route::post('/portal/register', [PortalAuthController::class, 'register'])
     ->middleware('throttle:5,1')
     ->name('portal.register.submit');
 
+Route::middleware(['auth', EnsureUserRole::class.':student'])->group(function () {
+    Route::get('/student/password/change', [PortalAuthController::class, 'showPasswordChange'])
+        ->name('student.password.change');
+
+    Route::put('/student/password/change', [PortalAuthController::class, 'updatePassword'])
+        ->name('student.password.update');
+});
+
 // Logout
 Route::post('/portal/logout', [PortalAuthController::class, 'logout'])
     ->name('portal.logout');
@@ -139,8 +147,7 @@ Route::middleware(['auth', 'portal.access', EnsureUserRole::class.':admin'])
             ->name('dashboard');
 
         // Management Resources
-        Route::resource('courses', CourseController::class)
-            ->except(['show', 'destroy']);
+        Route::resource('courses', CourseController::class);
 
         Route::post('/courses/{course}/archive', [CourseController::class, 'archive'])
             ->name('courses.archive');

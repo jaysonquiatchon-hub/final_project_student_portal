@@ -30,7 +30,7 @@
                         @if ($application->status === 'rejected')
                             <p class="mb-0"><strong>Administrator remarks:</strong> {{ $application->rejection_reason }}</p>
                         @elseif ($application->status === 'approved')
-                            <p class="mb-0">Your application is approved. You can now <a href="{{ route('portal.register') }}">create your student account</a>.</p>
+                            <p class="mb-0">Your application is approved. Your student portal account has been created automatically. Check your email for your login details.</p>
                         @elseif ($application->status === 'under_review')
                             <p class="mb-0">Your application is being reviewed. Check again later for an update.</p>
                         @else

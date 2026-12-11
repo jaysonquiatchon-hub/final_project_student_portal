@@ -386,6 +386,27 @@
 
     <!-- Bootstrap 5 JavaScript Bundle -->
     <script>
+        document.addEventListener('click', (event) => {
+            if (!(event.target instanceof Element)) {
+                return;
+            }
+
+            const button = event.target.closest('[data-password-toggle]');
+            if (!button) {
+                return;
+            }
+
+            const input = document.getElementById(button.dataset.passwordToggle);
+            if (!input) {
+                return;
+            }
+
+            const visible = input.type === 'password';
+            input.type = visible ? 'text' : 'password';
+            button.setAttribute('aria-pressed', String(visible));
+            button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+        });
+
         document.querySelectorAll('[data-live-search]').forEach((input) => {
             const form = input.form;
             if (!form) {

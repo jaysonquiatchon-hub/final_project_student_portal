@@ -4,182 +4,29 @@ namespace Tests\Feature;
 
 use App\Models\Course;
 use App\Models\Enrollment;
-use App\Models\EnrollmentApplication;
 use App\Models\Program;
 use App\Models\Student;
 use App\Models\User;
 use Database\Seeders\AdminUserSeeder;
+use Database\Seeders\StudentDemoSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class EnrollmentTransactionTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_a_student_can_open_the_registration_page(): void
+    public function test_registration_routes_explain_that_accounts_are_created_after_approval(): void
     {
         $this->get('/portal/register')
-            ->assertOk()
-            ->assertSee('Student number')
-            ->assertSee('Confirm password')
-            ->assertDontSee('Date of Birth')
-            ->assertDontSee('Program');
-    }
-
-    public function test_registration_creates_a_student_account_with_a_hashed_password(): void
-    {
-        $student = $this->createApprovedStudent('STU-2026-001', 'casey@example.test');
+            ->assertRedirect('/student/login')
+            ->assertSessionHas('status', 'Student portal accounts are created automatically after an enrollment application is approved. Check your email for your login details.');
 
         $this->post('/portal/register', [
-            'first_name' => 'Casey',
-            'last_name' => 'Student',
-            'student_number' => $student->student_number,
-            'email' => 'casey@example.test',
-            'password' => 'secure-password',
-            'password_confirmation' => 'secure-password',
-            'role' => 'admin',
-        ])->assertRedirect('/student/login');
-
-        $student->refresh();
-        $this->assertSame('student', $student->user->role);
-        $this->assertTrue(Hash::check('secure-password', $student->user->password));
-        $this->assertSame($student->user_id, EnrollmentApplication::where('student_id', $student->id)->value('applicant_user_id'));
-    }
-
-    public function test_registration_is_rejected_until_the_student_has_an_approved_application(): void
-    {
-        $program = Program::create(['code' => 'BSIT', 'name' => 'Information Technology']);
-        Student::create([
-            'student_number' => 'STU-2026-002',
-            'first_name' => 'New',
-            'last_name' => 'Applicant',
-            'email' => 'new.applicant@example.test',
-            'birth_date' => '2005-04-10',
-            'program_id' => $program->id,
-        ]);
-
-        $this->from('/portal/register')->post('/portal/register', [
-            'first_name' => 'New',
-            'last_name' => 'Applicant',
-            'student_number' => 'STU-2026-002',
-            'email' => 'new.applicant@example.test',
-            'password' => 'secure-password',
-            'password_confirmation' => 'secure-password',
-        ])->assertSessionHasErrors('student_number');
-
-        $this->assertDatabaseCount('users', 0);
-    }
-
-    public function test_duplicate_student_accounts_are_rejected(): void
-    {
-        $student = $this->createApprovedStudent('STU-2026-107', 'casey@example.test');
-        $this->post('/portal/register', [
-            'first_name' => 'Casey',
-            'last_name' => 'Student',
-            'student_number' => $student->student_number,
-            'email' => $student->email,
-            'password' => 'secure-password',
-            'password_confirmation' => 'secure-password',
-        ])->assertRedirect('/student/login');
-
-        $this->from('/portal/register')->post('/portal/register', [
-            'first_name' => 'Casey',
-            'last_name' => 'Student',
-            'student_number' => $student->student_number,
-            'email' => $student->email,
-            'password' => 'secure-password',
-            'password_confirmation' => 'secure-password',
-        ])->assertSessionHasErrors('email');
-
-        $this->assertDatabaseCount('users', 1);
-    }
-
-    public function test_duplicate_emails_are_rejected_without_case_variation(): void
-    {
-        $student = $this->createApprovedStudent('STU-2026-110', 'casey@example.test');
-        User::factory()->create(['email' => $student->email]);
-
-        $this->from('/portal/register')->post('/portal/register', [
-            'first_name' => 'Casey',
-            'last_name' => 'Student',
-            'student_number' => $student->student_number,
-            'email' => strtoupper($student->email),
-            'password' => 'secure-password',
-            'password_confirmation' => 'secure-password',
-        ])->assertSessionHasErrors('email');
-
-        $this->assertDatabaseCount('users', 1);
-    }
-
-    public function test_registration_links_an_existing_student_record_when_number_and_email_match(): void
-    {
-        $student = $this->createApprovedStudent('STU-EXISTING-1', 'existing@example.test', [
-            'first_name' => 'Existing',
-        ]);
-
-        $this->post('/portal/register', [
-            'student_number' => $student->student_number,
-            'first_name' => 'Existing',
-            'last_name' => 'Student',
-            'email' => $student->email,
-            'password' => 'secure-password',
-            'password_confirmation' => 'secure-password',
-        ])->assertRedirect('/student/login');
-
-        $this->assertDatabaseCount('students', 1);
-        $this->assertNotNull($student->fresh()->user_id);
-        $this->assertSame('student', $student->fresh()->user->role);
-    }
-
-    public function test_existing_student_activation_requires_the_profile_identity_to_match(): void
-    {
-        $student = $this->createApprovedStudent('STU-EXISTING-2', 'existing2@example.test', [
-            'first_name' => 'Existing',
-        ]);
-
-        $this->from('/portal/register')->post('/portal/register', [
-            'student_number' => $student->student_number,
-            'first_name' => 'Different',
-            'last_name' => 'Person',
-            'email' => $student->email,
-            'password' => 'secure-password',
-            'password_confirmation' => 'secure-password',
-        ])->assertSessionHasErrors('first_name');
-
-        $this->assertDatabaseCount('users', 0);
-        $this->assertDatabaseCount('students', 1);
-    }
-
-    public function test_registration_matches_student_numbers_without_case_sensitivity(): void
-    {
-        $student = $this->createApprovedStudent('STU-2026-116', 'casey116@example.test');
-
-        $this->from('/portal/register')->post('/portal/register', [
-            'student_number' => strtolower($student->student_number),
-            'first_name' => 'Casey',
-            'last_name' => 'Student',
-            'email' => $student->email,
-            'password' => 'secure-password',
-            'password_confirmation' => 'secure-password',
-        ])->assertRedirect('/student/login');
-
-        $this->assertNotNull($student->fresh()->user_id);
-    }
-
-    public function test_registration_shows_clear_email_and_password_validation_messages(): void
-    {
-        $this->from('/portal/register')->post('/portal/register', [
-            'first_name' => 'Casey',
-            'last_name' => 'Student',
-            'student_number' => 'STU-2026-117',
-            'email' => 'not-an-email',
-            'password' => 'secure-password',
-            'password_confirmation' => 'different-password',
-        ])->assertSessionHasErrors([
-            'email' => 'Enter a valid email address, such as name@example.com.',
-            'password' => 'The password confirmation does not match.',
-        ]);
+            'email' => 'applicant@example.test',
+            'password' => 'user-chosen-password',
+        ])->assertRedirect('/student/login')
+            ->assertSessionHas('status');
 
         $this->assertDatabaseCount('users', 0);
     }
@@ -196,6 +43,29 @@ class EnrollmentTransactionTest extends TestCase
 
         $this->assertAuthenticatedAs(User::where('email', config('student_portal.admin_email'))->firstOrFail());
         $this->get('/dashboard')->assertOk();
+    }
+
+    public function test_student_demo_seeder_creates_repeatable_related_enrollment_records(): void
+    {
+        $this->seed(StudentDemoSeeder::class);
+
+        $this->assertDatabaseCount('students', 20);
+        $this->assertDatabaseCount('enrollments', 20);
+
+        $enrollment = Enrollment::with(['student', 'courses'])->firstOrFail();
+        $this->assertSame($enrollment->student->program_id, $enrollment->program_id);
+        $this->assertNotEmpty($enrollment->courses);
+
+        $course = $enrollment->courses->first();
+        $this->assertDatabaseHas('course_student', [
+            'student_id' => $enrollment->student_id,
+            'course_id' => $course->id,
+            'enrollment_id' => $enrollment->id,
+        ]);
+
+        $this->seed(StudentDemoSeeder::class);
+        $this->assertDatabaseCount('students', 20);
+        $this->assertDatabaseCount('enrollments', 20);
     }
 
     public function test_incorrect_login_credentials_do_not_authenticate(): void
@@ -293,7 +163,8 @@ class EnrollmentTransactionTest extends TestCase
             ->get('/courses')
             ->assertOk()
             ->assertSee(route('students.index'), false)
-            ->assertSee('Student Directory');
+            ->assertSee('Student Directory')
+            ->assertSee('Add Course');
         $this->get('/courses/create')->assertOk();
 
         $this->post('/courses', [
@@ -316,7 +187,14 @@ class EnrollmentTransactionTest extends TestCase
             'semester' => '1st',
             'program_id' => $student->program_id,
         ])->assertRedirect('/courses');
+
         $this->assertDatabaseHas('courses', ['id' => $courseId, 'title' => 'Secure Systems Revised']);
+        $this->get('/courses/'.$courseId)
+            ->assertOk()
+            ->assertSee('Secure Systems Revised');
+
+        $this->delete('/courses/'.$courseId)->assertRedirect('/courses');
+        $this->assertDatabaseHas('courses', ['id' => $courseId, 'status' => 'archived']);
     }
 
     public function test_admin_student_profile_updates_keep_linked_login_details_in_sync(): void
@@ -366,51 +244,6 @@ class EnrollmentTransactionTest extends TestCase
         $this->actingAs(User::factory()->create(['role' => 'admin']))
             ->post("/students/{$student->id}/enrollments/{$enrollment->reference_number}/courses/{$course->id}/grade", ['grade' => '1.00'])
             ->assertNotFound();
-    }
-
-    private function createApprovedStudent(
-        string $studentNumber,
-        string $email,
-        array $attributes = [],
-    ): Student {
-        $program = Program::create([
-            'code' => 'P'.(Program::count() + 1),
-            'name' => 'Program '.(Program::count() + 1),
-        ]);
-        $student = Student::create(array_merge([
-            'student_number' => $studentNumber,
-            'student_id' => $studentNumber,
-            'first_name' => 'Casey',
-            'last_name' => 'Student',
-            'email' => $email,
-            'birth_date' => '2005-04-10',
-            'year_level' => 1,
-            'program_id' => $program->id,
-            'status' => 'active',
-        ], $attributes));
-
-        EnrollmentApplication::create([
-            'application_number' => 'APP-'.strtoupper(fake()->unique()->bothify('????-####')),
-            'first_name' => $student->first_name,
-            'last_name' => $student->last_name,
-            'birth_date' => $student->birth_date->toDateString(),
-            'gender' => 'Prefer not to say',
-            'email' => $student->email,
-            'contact_number' => '09123456789',
-            'barangay' => 'Central',
-            'city' => 'Sample City',
-            'province' => 'Sample Province',
-            'program_id' => $program->id,
-            'student_id' => $student->id,
-            'student_type' => 'New Student',
-            'year_level' => $student->year_level,
-            'school_year' => '2026-2027',
-            'semester' => '1st',
-            'status' => 'approved',
-            'approved_at' => now(),
-        ]);
-
-        return $student;
     }
 
     private function registerStudent(string $studentNumber): Student

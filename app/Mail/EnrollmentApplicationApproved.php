@@ -16,9 +16,10 @@ class EnrollmentApplicationApproved extends Mailable
     /**
      * Create a new message instance.
      */
-    public function __construct(public EnrollmentApplication $application)
-    {
-    }
+    public function __construct(
+        public EnrollmentApplication $application,
+        public ?string $temporaryPassword = null,
+    ) {}
 
     /**
      * Get the message envelope.
@@ -39,5 +40,4 @@ class EnrollmentApplicationApproved extends Mailable
             markdown: 'emails.enrollment-approved',
         );
     }
-
 }
