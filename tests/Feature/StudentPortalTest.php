@@ -130,6 +130,7 @@ class StudentPortalTest extends TestCase
         $student = $this->createStudent($program);
         $this->createCourse($program, 'IT101');
         $this->createCourse($otherProgram, 'CS101', ['status' => 'archived']);
+
         foreach (['pending', 'under_review'] as $status) {
             EnrollmentApplication::create([
                 'application_number' => 'APP-'.strtoupper($status),
@@ -473,10 +474,16 @@ class StudentPortalTest extends TestCase
         $program = $this->createProgram('BSIT');
         $otherProgram = $this->createProgram('BSCS');
         $student = $this->createStudent($program);
+
+        $student->update([
+            'address' => '12 School Street, Barangay Central, Quezon City',
+        ]);
+
         $course = $this->createCourse($program, 'IT101');
         $availableCourse = $this->createCourse($program, 'IT102');
         $archivedCourse = $this->createCourse($program, 'IT103', ['status' => 'archived']);
         $otherProgramCourse = $this->createCourse($otherProgram, 'CS101');
+
         $admin = User::factory()->create(['role' => 'admin']);
         $this->withSession(['portal_access' => true])->actingAs($admin);
 
@@ -497,12 +504,16 @@ class StudentPortalTest extends TestCase
             'course_id' => $course->id,
         ]);
 
-        $response = $this->get(route('students.show', $student))->assertOk();
+        $response = $this->get(route('students.show', $student))
+            ->assertOk()
+            ->assertSeeText('12 School Street, Barangay Central, Quezon City');
+
         $matchedSelect = preg_match(
             '/<select[^>]*id="course_id"[^>]*>(.*?)<\/select>/s',
             $response->getContent(),
             $select,
         );
+
         $this->assertSame(1, $matchedSelect);
         $this->assertStringContainsString($availableCourse->code, $select[1]);
         $this->assertStringNotContainsString($course->code, $select[1]);

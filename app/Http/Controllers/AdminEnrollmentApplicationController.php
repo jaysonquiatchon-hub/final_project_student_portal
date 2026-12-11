@@ -36,9 +36,11 @@ class AdminEnrollmentApplicationController extends Controller
         if ($status && in_array($status, ['pending', 'under_review', 'approved', 'rejected'], true)) {
             $query->where('status', $status);
         }
+
         if ($programId) {
             $query->where('program_id', $programId);
         }
+
         if ($search !== '') {
             $query->where(function ($applications) use ($search): void {
                 $applications->where('application_number', 'like', '%'.$search.'%')
@@ -93,6 +95,7 @@ class AdminEnrollmentApplicationController extends Controller
     public function update(UpdateEnrollmentApplicationRequest $request, EnrollmentApplication $application): RedirectResponse
     {
         $data = $request->validated();
+
         if (
             $application->applicant_user_id
             && mb_strtolower($data['email']) !== mb_strtolower($application->applicantUser()->value('email'))
@@ -107,11 +110,13 @@ class AdminEnrollmentApplicationController extends Controller
 
         DB::transaction(function () use ($application, $data, $subjectIds): void {
             $lockedApplication = EnrollmentApplication::query()->lockForUpdate()->findOrFail($application->id);
+
             if ($lockedApplication->status !== 'pending') {
                 throw ValidationException::withMessages([
                     'application' => 'Only Pending applications can be edited.',
                 ]);
             }
+
             $lockedApplication->update($data);
             $lockedApplication->subjects()->sync($subjectIds);
         });
@@ -133,6 +138,7 @@ class AdminEnrollmentApplicationController extends Controller
         if ($data['action'] === 'under_review') {
             DB::transaction(function () use ($application): void {
                 $lockedApplication = EnrollmentApplication::query()->lockForUpdate()->findOrFail($application->id);
+
                 if (! in_array($lockedApplication->status, ['pending', 'under_review'], true)) {
                     throw ValidationException::withMessages([
                         'action' => 'This application has already been reviewed and cannot be updated.',
@@ -149,6 +155,7 @@ class AdminEnrollmentApplicationController extends Controller
         if ($data['action'] === 'reject') {
             $rejectedApplication = DB::transaction(function () use ($application, $data, $request): EnrollmentApplication {
                 $lockedApplication = EnrollmentApplication::query()->lockForUpdate()->findOrFail($application->id);
+
                 if (! in_array($lockedApplication->status, ['pending', 'under_review'], true)) {
                     throw ValidationException::withMessages([
                         'action' => 'This application has already been reviewed and cannot be rejected.',
@@ -164,12 +171,14 @@ class AdminEnrollmentApplicationController extends Controller
 
                 return $lockedApplication->fresh();
             });
+
             $history = $this->sendEnrollmentEmail(
                 $rejectedApplication,
                 new EnrollmentApplicationRejected($rejectedApplication),
                 'Enrollment Application Update',
                 'Enrollment Application Requires Changes',
             );
+
             $redirect = redirect()->route('admin.enrollment-applications.show', $rejectedApplication)
                 ->with('success', 'Application rejected. No student or enrollment record was created.');
 
@@ -186,6 +195,7 @@ class AdminEnrollmentApplicationController extends Controller
 
         $approvedApplication = DB::transaction(function () use ($application, $request): EnrollmentApplication {
             $lockedApplication = EnrollmentApplication::query()->lockForUpdate()->findOrFail($application->id);
+
             if (! in_array($lockedApplication->status, ['pending', 'under_review'], true)) {
                 throw ValidationException::withMessages([
                     'action' => 'This application has already been approved or reviewed.',
@@ -193,6 +203,7 @@ class AdminEnrollmentApplicationController extends Controller
             }
 
             $selectedSubjectIds = $lockedApplication->subjects()->pluck('courses.id')->map(fn ($id): int => (int) $id)->all();
+
             $eligibleSubjectIds = Course::query()
                 ->whereIn('id', $selectedSubjectIds)
                 ->where('program_id', $lockedApplication->program_id)
@@ -203,6 +214,7 @@ class AdminEnrollmentApplicationController extends Controller
                 ->pluck('id')
                 ->map(fn ($id): int => (int) $id)
                 ->all();
+
             sort($selectedSubjectIds);
             sort($eligibleSubjectIds);
 
@@ -254,9 +266,12 @@ class AdminEnrollmentApplicationController extends Controller
                     'year_level' => $lockedApplication->year_level,
                     'program_id' => $lockedApplication->program_id,
                     'contact_number' => $lockedApplication->contact_number,
+                    'address' => $lockedApplication->address,
                     'status' => 'active',
                 ]);
+
                 $computedStudentId = sprintf('%s-%05d', now()->format('Y'), $student->id);
+
                 $student->update([
                     'student_id' => $computedStudentId,
                     'student_number' => $computedStudentId,
@@ -277,6 +292,7 @@ class AdminEnrollmentApplicationController extends Controller
                     'civil_status' => $lockedApplication->civil_status,
                     'nationality' => $lockedApplication->nationality,
                     'contact_number' => $lockedApplication->contact_number,
+                    'address' => $lockedApplication->address,
                     'status' => 'active',
                 ]);
             }
@@ -300,6 +316,7 @@ class AdminEnrollmentApplicationController extends Controller
             ]);
 
             $enrollment->courses()->sync($selectedSubjectIds);
+
             $student->courses()->syncWithoutDetaching(
                 collect($selectedSubjectIds)->mapWithKeys(fn (int $subjectId): array => [
                     $subjectId => ['enrollment_id' => $enrollment->id],
@@ -324,6 +341,7 @@ class AdminEnrollmentApplicationController extends Controller
             'Enrollment Confirmation',
             'Enrollment Confirmation',
         );
+
         $redirect = redirect()->route('admin.enrollment-applications.show', $approvedApplication)
             ->with('success', 'Application approved and student enrollment created.');
 
@@ -344,21 +362,25 @@ class AdminEnrollmentApplicationController extends Controller
     {
         if ($application->status === 'approved' && $application->student) {
             $freshApplication = $application->fresh(['student', 'program', 'enrollment']);
+
             $history = $this->sendEnrollmentEmail(
                 $freshApplication,
                 new EnrollmentApplicationApproved($freshApplication),
                 'Enrollment Confirmation',
                 'Enrollment Confirmation',
             );
+
             $sentMessage = 'Confirmation email sent.';
         } elseif ($application->status === 'rejected') {
             $freshApplication = $application->fresh();
+
             $history = $this->sendEnrollmentEmail(
                 $freshApplication,
                 new EnrollmentApplicationRejected($freshApplication),
                 'Enrollment Application Update',
                 'Enrollment Application Requires Changes',
             );
+
             $sentMessage = 'Rejection notification email sent.';
         } else {
             abort(422);
@@ -388,6 +410,7 @@ class AdminEnrollmentApplicationController extends Controller
 
         try {
             Mail::to($application->email)->send($mailable);
+
             $mailer = config('mail.default');
             $transport = config("mail.mailers.{$mailer}.transport");
             $host = strtolower((string) config("mail.mailers.{$mailer}.host"));
@@ -404,6 +427,7 @@ class AdminEnrollmentApplicationController extends Controller
             }
         } catch (Throwable $exception) {
             $errorMessage = 'Mail transport failed. Check the configured SMTP host, port, encryption, and provider credentials.';
+
             Log::error('Enrollment application email failed.', [
                 'application_id' => $application->id,
                 'recipient' => $application->email,

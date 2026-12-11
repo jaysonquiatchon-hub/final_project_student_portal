@@ -21,6 +21,16 @@
             </p>
 
             <p class="text-muted mb-0">
+                <strong>Contact Number:</strong>
+                {{ $student->contact_number ?: 'Not provided' }}
+            </p>
+
+            <p class="text-muted mb-0">
+                <strong>Address:</strong>
+                {{ $student->address ?: 'Not provided' }}
+            </p>
+
+            <p class="text-muted mb-0">
                 <strong>Status:</strong>
                 <span class="badge text-bg-{{ $student->status === 'active' ? 'success' : ($student->status === 'dropped' ? 'danger' : 'secondary') }}">
                     {{ ucfirst($student->status) }}

@@ -465,6 +465,10 @@ class EnrollmentApplicationFlowTest extends TestCase
         $student = Student::findOrFail($application->student_id);
         $enrollment = Enrollment::where('application_id', $application->id)->firstOrFail();
 
+        // Verify that the address from the application is saved to the student record.
+        $this->assertNotEmpty($application->address);
+        $this->assertSame($application->address, $student->address);
+
         $this->assertSame('approved', $application->status);
         $this->assertSame($admin->id, $application->approved_by);
         $this->assertMatchesRegularExpression('/^\d{4}-\d{5}$/', $student->student_id);

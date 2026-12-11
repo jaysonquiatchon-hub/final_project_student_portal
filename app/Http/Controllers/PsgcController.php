@@ -110,9 +110,18 @@ class PsgcController extends Controller
                     && isset($item['code'], $item['name']);
             })
             ->map(function ($item) {
+                $name = (string) $item['name'];
+
+                // Correct double-encoded ñ characters from the PSGC API.
+                $name = str_replace(
+                    "\u{00C3}\u{00B1}",
+                    "\u{00F1}",
+                    $name
+                );
+
                 return [
                     'code' => (string) $item['code'],
-                    'name' => (string) $item['name'],
+                    'name' => $name,
                 ];
             })
             ->values();
