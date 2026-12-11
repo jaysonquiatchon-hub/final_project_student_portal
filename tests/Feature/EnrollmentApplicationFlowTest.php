@@ -117,9 +117,10 @@ class EnrollmentApplicationFlowTest extends TestCase
             'semester' => '1st',
             'program_id' => $program->id,
         ])->assertRedirect('/courses');
-        $this->post('/courses/'.$subject->id.'/archive')->assertRedirect('/courses');
 
-        $this->assertDatabaseHas('courses', ['id' => $subject->id, 'status' => 'archived']);
+        $this->post('/courses/'.$subject->id.'/archive')->assertNotFound();
+        $this->delete('/courses/'.$subject->id)->assertStatus(405);
+        $this->assertDatabaseHas('courses', ['id' => $subject->id, 'status' => 'active']);
         $this->assertDatabaseHas('programs', ['id' => $program->id, 'code' => 'BSIT']);
         $this->get('/programs')->assertNotFound();
         $this->get('/programs/create')->assertNotFound();

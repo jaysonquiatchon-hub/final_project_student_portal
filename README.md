@@ -30,7 +30,7 @@ Administrator Features
 
 Manage student records.
 
-Create, view, update, and archive course offerings.
+Create, view, and update course offerings.
 
 Review submitted enrollment applications.
 
@@ -183,7 +183,7 @@ The application includes the supplied BSIT, BSCS, BSBA, BSA, and BSED curricula,
 
 Course codes are unique within each program, allowing shared general education course codes to appear in multiple programs.
 
-Administrators can create, view, edit, and archive course offerings. Archiving removes a course from the active catalog while preserving records that refer to it.
+Administrators can create, view, and edit course offerings. Catalog details for a course referenced by enrollment or application history cannot be changed; create a new course to preserve those academic records.
 
 To load or refresh the program and course catalogs separately:
 

@@ -23,13 +23,6 @@
 
     <div class="d-flex flex-wrap gap-2 mt-3">
         <a href="{{ route('courses.edit', $course) }}" class="btn btn-outline-primary">Edit course</a>
-        @if ($course->status === 'active')
-            <form action="{{ route('courses.destroy', $course) }}" method="POST" onsubmit="return confirm('Archive this course? It will be removed from active offerings while its academic history is retained.');">
-                @csrf
-                @method('DELETE')
-                <button type="submit" class="btn btn-outline-danger">Archive course</button>
-            </form>
-        @endif
         <a href="{{ route('courses.index') }}" class="btn btn-secondary">Back to courses</a>
     </div>
 </div>

@@ -147,10 +147,7 @@ Route::middleware(['auth', 'portal.access', EnsureUserRole::class.':admin'])
             ->name('dashboard');
 
         // Management Resources
-        Route::resource('courses', CourseController::class);
-
-        Route::post('/courses/{course}/archive', [CourseController::class, 'archive'])
-            ->name('courses.archive');
+        Route::resource('courses', CourseController::class)->except(['destroy']);
 
         // Students Management
         Route::resource('students', StudentController::class)

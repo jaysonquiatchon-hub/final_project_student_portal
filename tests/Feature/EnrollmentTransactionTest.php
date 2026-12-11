@@ -191,10 +191,11 @@ class EnrollmentTransactionTest extends TestCase
         $this->assertDatabaseHas('courses', ['id' => $courseId, 'title' => 'Secure Systems Revised']);
         $this->get('/courses/'.$courseId)
             ->assertOk()
-            ->assertSee('Secure Systems Revised');
+            ->assertSee('Secure Systems Revised')
+            ->assertDontSee('Archive course');
 
-        $this->delete('/courses/'.$courseId)->assertRedirect('/courses');
-        $this->assertDatabaseHas('courses', ['id' => $courseId, 'status' => 'archived']);
+        $this->delete('/courses/'.$courseId)->assertStatus(405);
+        $this->assertDatabaseHas('courses', ['id' => $courseId, 'status' => 'active']);
     }
 
     public function test_admin_student_profile_updates_keep_linked_login_details_in_sync(): void

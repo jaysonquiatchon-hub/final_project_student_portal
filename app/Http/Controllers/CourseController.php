@@ -70,25 +70,13 @@ class CourseController extends Controller
 
         if ($catalogFieldsChanged && $isReferenced) {
             return back()
-                ->withErrors(['course' => 'This subject is part of an enrollment or application history. Archive it and create a new subject to preserve those academic records.'])
+                ->withErrors(['course' => 'This subject is part of an enrollment or application history. Create a new subject to preserve those academic records.'])
                 ->withInput();
         }
 
         $course->update($data);
 
         return redirect()->route('courses.index')->with('success', 'Course updated.');
-    }
-
-    public function archive(Course $course): RedirectResponse
-    {
-        $course->update(['status' => 'archived']);
-
-        return redirect()->route('courses.index')->with('success', 'Course archived.');
-    }
-
-    public function destroy(Course $course): RedirectResponse
-    {
-        return $this->archive($course);
     }
 
     private function validatedData(Request $request, ?Course $course = null): array

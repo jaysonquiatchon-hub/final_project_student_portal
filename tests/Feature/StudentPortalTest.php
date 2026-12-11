@@ -377,7 +377,7 @@ class StudentPortalTest extends TestCase
             ->assertDontSee($archivedCourse->title);
     }
 
-    public function test_subjects_with_student_history_cannot_be_changed_or_permanently_deleted(): void
+    public function test_subjects_with_student_history_cannot_be_changed_or_deleted(): void
     {
         $program = $this->createProgram('BSIT');
         $student = $this->createStudent($program);
@@ -396,14 +396,14 @@ class StudentPortalTest extends TestCase
             ])
             ->assertSessionHasErrors('course');
 
-        $this->delete('/courses/'.$course->id)->assertRedirect('/courses');
+        $this->delete('/courses/'.$course->id)->assertStatus(405);
         $this->delete('/programs/'.$program->id)->assertNotFound();
 
         $this->assertDatabaseHas('programs', ['id' => $program->id]);
         $this->assertDatabaseHas('courses', [
             'id' => $course->id,
             'title' => 'IT101 Course',
-            'status' => 'archived',
+            'status' => 'active',
         ]);
         $this->assertDatabaseHas('course_student', [
             'student_id' => $student->id,
