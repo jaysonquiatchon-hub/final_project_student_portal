@@ -1,101 +1,264 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+Student Portal
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel-based Student Portal designed to manage student records, course offerings, enrollment applications, and academic information. It provides a public enrollment application form and a secure portal for students and administrators.
 
-## Student Portal
+Features
 
-The application provides a public course catalog and a session-protected student portal for student records, course enrollment, and grades.
+Public Features
 
-### Local setup
+Browse the public course catalog.
 
-1. Use PHP 8.4.1 or newer and install the Composer dependencies.
-2. Configure the database in `.env`. The example environment uses SQLite; create its database file before migrating:
+Register a student account.
 
-   ```powershell
-   if (-not (Test-Path database\database.sqlite)) {
-       New-Item -ItemType File -Path database\database.sqlite
-   }
-   ```
+Submit a five-step enrollment application.
 
-   Then run the migrations:
+Upload required enrollment documents.
 
-   ```bash
-   php artisan migrate
-   ```
+Check application status using the application number and email address.
 
-   If you prefer MySQL, create a MySQL database and set `DB_CONNECTION`, `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`, and `DB_PASSWORD` instead.
+Reset forgotten passwords.
 
-3. (Optional) Add 20 fictional students and any missing sample programs:
+Student Features
 
-   ```bash
-   php artisan db:seed --class=StudentDemoSeeder
-   ```
+Access a session-protected student dashboard.
 
-4. Start the local web server:
+View enrolled courses and posted grades.
 
-   ```bash
-   php artisan serve
-   ```
+Update personal information and linked login details.
 
-After portal login, the dashboard summarizes students, active courses, programs, pending applications, student counts by program, and recently added students. The course catalog is available at `/courses`. Student management and grade updates require portal access.
+Enroll in available courses when eligible.
 
-Students can create an account at `/portal/register`, log in immediately, and submit an enrollment application with the required documents for their student type. Common document requirements are configured in `config/enrollment.php`; uploaded PDF/JPG/PNG files are limited to 1 MB each, kept on the private local disk, and available to administrators from the application review page.
+Administrator Features
 
-The public five-step enrollment form lets applicants choose active courses for their selected program, year, and semester before uploading their requirements. Programs and their 1st- through 4th-year courses are seeded from the supplied BSIT, BSCS, BSBA, BSA, and BSED curricula. Course codes are unique within each program, so shared general-education codes can appear in multiple programs. Run `php artisan db:seed --class=ProgramSeeder` and `php artisan db:seed --class=CourseSeeder` to load or refresh the catalog. The catalog no longer uses departments; the department-removal migration drops the old department table and its program/application links.
+Manage student records.
 
-Email delivery is configured through `MAIL_*` values in `.env`. `MAIL_MAILER=log`, `MAIL_MAILER=array`, and Mailtrap's `sandbox.smtp.mailtrap.io` only log or capture test messages; they do not deliver to applicant inboxes. For real delivery, configure a live email provider's SMTP host, port, encryption, username, password/token, and verified sender address. After changing `.env`, run `php artisan config:clear` and use **Resend Email** on the approved application to retry a failed message.
+Manage course offerings.
 
-## About Laravel
+Review submitted enrollment applications.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+Approve or reject applications with a reason when rejecting.
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+View uploaded enrollment documents.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+Manage student enrollments and grades.
 
-## Learning Laravel
+Resend application-related email notifications.
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+Technical Features
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+Role-based access control for Admin and Student accounts.
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+Custom middleware for portal access and role checking.
 
-## Agentic Development
+Student authorization policy.
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+Database migrations, seeders, and model factories.
 
-```bash
-composer require laravel/boost --dev
+Eloquent ORM relationships.
 
-php artisan boost:install
-```
+Form validation using Laravel Form Requests.
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Custom Artisan command for student summaries.
 
-## Contributing
+Laravel Sanctum for API authentication.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+PSGC Cloud API integration for Philippine location dropdowns.
 
-## Code of Conduct
+Automated unit and feature tests.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+Technology Requirements
 
-## Security Vulnerabilities
+PHP 8.4.1 or newer
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+Laravel 13
 
-## License
+Composer
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+MySQL or SQLite
+
+Node.js and npm
+
+Git
+
+Installation and Setup
+
+1. Clone the repository
+
+git clone https://github.com/jaysonquiatchon-hub/final_project_student_portal.git
+cd final_project_student_portal
+
+2. Install dependencies
+
+Install the PHP dependencies:
+
+composer install
+
+Install the frontend dependencies:
+
+npm install
+
+3. Configure the environment
+
+Create a local environment file:
+
+Copy-Item .env.example .env
+
+Generate the Laravel application key:
+
+php artisan key:generate
+
+4. Configure the database
+
+The example environment uses SQLite by default.
+
+Create the SQLite database file if it does not exist:
+
+if (-not (Test-Path database\database.sqlite)) {
+    New-Item -ItemType File -Path database\database.sqlite
+}
+
+For MySQL, create a database and update the following values in .env:
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=your_database_name
+DB_USERNAME=your_database_username
+DB_PASSWORD=your_database_password
+
+5. Configure the administrator account
+
+Set the administrator credentials in your local .env:
+
+PORTAL_ADMIN_EMAIL=admin@example.test
+PORTAL_ADMIN_PASSWORD=your_secure_password
+
+Use a secure password. The administrator account is created by the AdminUserSeeder when the required password configuration is available.
+
+Do not commit your actual .env file or share its credentials.
+
+6. Run database migrations
+
+php artisan migrate
+
+7. Seed the application data
+
+Run the default database seeder:
+
+php artisan db:seed
+
+The default seeder loads the program catalog, course catalog, and configured administrator account.
+
+To add the optional 20 fictional student demo records, run:
+
+php artisan db:seed --class=StudentDemoSeeder
+
+The demo student seeder is separate from the default database seeder.
+
+8. Build frontend assets
+
+npm run build
+
+9. Start the development server
+
+php artisan serve
+
+Open the application in your browser:
+
+http://127.0.0.1:8000
+
+Application Information
+
+Enrollment Application
+
+Students can create an account through /portal/register and submit an enrollment application with the required documents.
+
+The public enrollment form has five steps. Applicants select their program, year level, semester, and available courses before submitting their requirements.
+
+Common document requirements are configured in config/enrollment.php. Uploaded PDF, JPG, and PNG files are limited to 1 MB each, stored on the private local disk, and made available to administrators through the application review page.
+
+Applications remain pending until reviewed by an administrator. Approved applications can proceed to student and enrollment record creation.
+
+Academic Programs and Courses
+
+The application includes the supplied BSIT, BSCS, BSBA, BSA, and BSED curricula, including their first- through fourth-year course offerings.
+
+Course codes are unique within each program, allowing shared general education course codes to appear in multiple programs.
+
+To load or refresh the program and course catalogs separately:
+
+php artisan db:seed --class=ProgramSeeder
+php artisan db:seed --class=CourseSeeder
+
+The catalog no longer uses departments. The department-removal migration removes the old department table and its related program and application links.
+
+PSGC Cloud API Integration
+
+The enrollment form integrates the public PSGC Cloud API to retrieve Philippine geographic information.
+
+It provides dependent selections for:
+
+Provinces
+
+Cities and municipalities
+
+Barangays
+
+The API configuration is stored in .env:
+
+PSGC_BASE_URL=https://psgc.cloud/api/v2
+PSGC_TIMEOUT=10
+
+The public PSGC Cloud API does not require an API key.
+
+Email Configuration
+
+Email settings are configured through the MAIL_* environment variables in .env.
+
+The example environment uses:
+
+MAIL_MAILER=log
+
+The log mailer records email messages locally instead of delivering them to applicant inboxes.
+
+Mailtrap sandbox can also be used to capture test emails, but sandbox messages are not delivered to actual applicant inboxes.
+
+For real email delivery, configure a live email provider's SMTP host, port, encryption, username, password or token, and verified sender address.
+
+After changing the mail configuration, run:
+
+php artisan config:clear
+
+The Resend Email function can be used on an approved application to retry a failed email notification.
+
+Useful Artisan Commands
+
+Display the student summary:
+
+php artisan students:summary
+
+List registered routes:
+
+php artisan route:list
+
+Check migration status:
+
+php artisan migrate:status
+
+Run the automated test suite:
+
+php artisan test
+
+Testing
+
+The project includes unit and feature tests covering enrollment applications, registration, authentication, authorization, student management, course management, and other application workflows.
+
+Run all tests using:
+
+php artisan test
+
+Repository
+
+GitHub Repository:
+
+https://github.com/jaysonquiatchon-hub/final_project_student_portal.git
