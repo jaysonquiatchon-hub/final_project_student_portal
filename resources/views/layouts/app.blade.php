@@ -417,13 +417,18 @@
             input.addEventListener('input', () => {
                 window.clearTimeout(timeout);
                 const query = input.value.trim();
+                const minLength = Number(input.dataset.liveSearchMinLength ?? 2);
 
-                if (query.length > 0 && Array.from(query).length < 2) {
+                if (query.length > 0 && Array.from(query).length < minLength) {
                     return;
                 }
 
                 timeout = window.setTimeout(() => form.requestSubmit(), 250);
             });
+        });
+
+        document.querySelectorAll('[data-auto-submit]').forEach((input) => {
+            input.addEventListener('change', () => input.form?.requestSubmit());
         });
     </script>
 

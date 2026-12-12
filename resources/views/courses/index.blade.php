@@ -11,6 +11,46 @@
     @endif
 </div>
 
+<form method="GET" action="{{ url()->current() }}" class="row g-2 mb-3">
+    <div class="col-md-5">
+        <label for="course-search" class="visually-hidden">Search courses</label>
+        <input
+            id="course-search"
+            name="search"
+            value="{{ $search }}"
+            class="form-control"
+            placeholder="Search course code or title"
+            data-live-search
+            data-live-search-min-length="1"
+        >
+    </div>
+    <div class="col-md-3">
+        <label for="course-program" class="visually-hidden">Filter by program</label>
+        <select id="course-program" name="program_id" class="form-select" data-auto-submit>
+            <option value="">All programs</option>
+            @foreach ($programs as $program)
+                <option value="{{ $program->id }}" @selected((string) $programId === (string) $program->id)>
+                    {{ $program->name }}
+                </option>
+            @endforeach
+        </select>
+    </div>
+    <div class="col-md-2">
+        <label for="course-year-level" class="visually-hidden">Filter by year level</label>
+        <select id="course-year-level" name="year_level" class="form-select" data-auto-submit>
+            <option value="">All year levels</option>
+            @foreach (range(1, 5) as $level)
+                <option value="{{ $level }}" @selected((string) $yearLevel === (string) $level)>
+                    Year {{ $level }}
+                </option>
+            @endforeach
+        </select>
+    </div>
+    <div class="col-md-2">
+        <a href="{{ url()->current() }}" class="btn btn-outline-secondary w-100">Clear</a>
+    </div>
+</form>
+
 <div class="table-responsive">
     <table class="table table-striped bg-white align-middle">
         <thead>

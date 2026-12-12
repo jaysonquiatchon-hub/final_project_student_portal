@@ -379,6 +379,69 @@ class StudentPortalTest extends TestCase
             ->assertDontSee($archivedCourse->title);
     }
 
+    public function test_course_list_can_be_filtered_by_search_program_and_year_level(): void
+    {
+        $bsit = $this->createProgram('BSIT');
+        $bscs = $this->createProgram('BSCS');
+        $matchingCourse = $this->createCourse($bsit, 'IT201', [
+            'title' => 'Web Development',
+            'year_level' => 2,
+        ]);
+        $this->createCourse($bsit, 'IT101', ['title' => 'Intro to Computing']);
+        $this->createCourse($bscs, 'CS201', [
+            'title' => 'Web Development',
+            'year_level' => 2,
+        ]);
+
+        $this->get(route('catalog.courses.index', [
+            'search' => 'Web',
+            'program_id' => $bsit->id,
+            'year_level' => 2,
+        ]))
+            ->assertOk()
+            ->assertSee($matchingCourse->code)
+            ->assertSee('value="Web"', false)
+            ->assertSee('value="'.$bsit->id.'" selected', false)
+            ->assertSee('value="2" selected', false)
+            ->assertDontSee('CS201')
+            ->assertDontSee('IT101');
+    }
+
+    public function test_admin_course_list_live_search_and_filters_work_together(): void
+    {
+        $bsit = $this->createProgram('BSIT');
+        $bscs = $this->createProgram('BSCS');
+        $matchingCourse = $this->createCourse($bsit, 'IT101', [
+            'title' => 'Accounting',
+            'year_level' => 1,
+        ]);
+        $this->createCourse($bsit, 'IT201', [
+            'title' => 'Advanced Accounting',
+            'year_level' => 2,
+        ]);
+        $this->createCourse($bscs, 'CS101', [
+            'title' => 'Accounting',
+            'year_level' => 1,
+        ]);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+
+        $this->withSession(['portal_access' => true])
+            ->actingAs($admin)
+            ->get(route('courses.index', [
+                'search' => 'A',
+                'program_id' => $bsit->id,
+                'year_level' => 1,
+            ]))
+            ->assertOk()
+            ->assertSee($matchingCourse->code)
+            ->assertSee('data-live-search-min-length="1"', false)
+            ->assertSee('value="'.$bsit->id.'" selected', false)
+            ->assertSee('value="1" selected', false)
+            ->assertDontSee('IT201')
+            ->assertDontSee('CS101');
+    }
+
     public function test_subjects_with_student_history_cannot_be_changed_or_deleted(): void
     {
         $program = $this->createProgram('BSIT');
@@ -413,7 +476,7 @@ class StudentPortalTest extends TestCase
         ]);
     }
 
-    public function test_admin_can_edit_students_without_manual_creation_or_deletion(): void
+    public function test_admin_can_edit_students_but_cannot_manually_create_them(): void
     {
         $program = $this->createProgram('BSIT');
         $student = $this->createStudent($program);
@@ -441,12 +504,46 @@ class StudentPortalTest extends TestCase
             'status' => 'dropped',
         ]);
 
-        $this->delete('/students/'.$student->id)
-            ->assertMethodNotAllowed();
-
         $this->get('/students/create')->assertNotFound();
         $this->post('/students')->assertMethodNotAllowed();
         $this->assertDatabaseHas('students', ['id' => $student->id]);
+    }
+
+    public function test_admin_can_permanently_delete_a_student_from_the_directory(): void
+    {
+        $program = $this->createProgram('BSIT');
+        $student = $this->createStudent($program);
+        $course = $this->createCourse($program, 'IT101');
+        $student->courses()->attach($course->id);
+        $enrollment = Enrollment::create([
+            'reference_number' => 'ENR-2026-000009',
+            'student_id' => $student->id,
+            'program_id' => $program->id,
+            'academic_year' => '2026-2027',
+            'term' => '1st',
+            'status' => 'enrolled',
+        ]);
+        $enrollment->courses()->attach($course->id);
+
+        $admin = User::factory()->create(['role' => 'admin']);
+        $this->withSession(['portal_access' => true])
+            ->actingAs($admin)
+            ->get(route('students.index'))
+            ->assertOk()
+            ->assertSee(route('students.destroy', $student), false)
+            ->assertSee('data-bs-toggle="modal"', false)
+            ->assertSee('data-bs-target="#delete-student-modal-'.$student->id.'"', false)
+            ->assertSee('Delete student permanently?')
+            ->assertSee('Are you sure you want to permanently delete')
+            ->assertSee('This action cannot be undone.');
+
+        $this->delete(route('students.destroy', $student))
+            ->assertRedirect(route('students.index'))
+            ->assertSessionHas('success', 'Student permanently deleted.');
+
+        $this->assertDatabaseMissing('students', ['id' => $student->id]);
+        $this->assertDatabaseMissing('enrollments', ['id' => $enrollment->id]);
+        $this->assertDatabaseMissing('course_student', ['student_id' => $student->id]);
     }
 
     public function test_student_directory_shows_profile_link_only_on_the_view_button(): void

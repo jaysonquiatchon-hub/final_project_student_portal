@@ -220,7 +220,11 @@ class EnrollmentApplicationController extends Controller
 
     public function status(): View
     {
-        return view('enrollment.status', ['application' => null]);
+        return view('enrollment.status', [
+            'application' => null,
+            'applicationNumber' => '',
+            'email' => '',
+        ]);
     }
 
     public function checkStatus(Request $request): View
@@ -241,6 +245,10 @@ class EnrollmentApplicationController extends Controller
             ]);
         }
 
-        return view('enrollment.status', compact('application'));
+        return view('enrollment.status', [
+            'application' => $application,
+            'applicationNumber' => $data['application_number'],
+            'email' => $data['email'],
+        ]);
     }
 }

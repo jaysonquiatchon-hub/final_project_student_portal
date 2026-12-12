@@ -590,7 +590,11 @@ class EnrollmentApplicationFlowTest extends TestCase
         $this->post(route('enrollment.status.lookup'), [
             'application_number' => $application->application_number,
             'email' => $application->email,
-        ])->assertOk()->assertSee('Pending');
+        ])
+            ->assertOk()
+            ->assertSee('Pending')
+            ->assertSee('value="'.$application->application_number.'"', false)
+            ->assertSee('value="'.$application->email.'"', false);
 
         $this->actingAs(User::factory()->create(['role' => 'admin']))
             ->post('/admin/enrollment-applications/'.$application->application_number.'/process', [

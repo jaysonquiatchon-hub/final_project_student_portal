@@ -12,12 +12,12 @@
                     @csrf
                     <div class="mb-3">
                         <label for="application_number" class="form-label">Application number</label>
-                        <input id="application_number" name="application_number" value="{{ old('application_number') }}" class="form-control @error('application_number') is-invalid @enderror" required maxlength="40" autocomplete="off">
+                        <input id="application_number" name="application_number" value="{{ old('application_number', $applicationNumber) }}" class="form-control @error('application_number') is-invalid @enderror" required maxlength="40" autocomplete="off">
                         @error('application_number')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <div class="mb-3">
                         <label for="email" class="form-label">Email address</label>
-                        <input id="email" type="email" name="email" value="{{ old('email') }}" class="form-control @error('email') is-invalid @enderror" required autocomplete="email">
+                        <input id="email" type="email" name="email" value="{{ old('email', $email) }}" class="form-control @error('email') is-invalid @enderror" required autocomplete="email">
                         @error('email')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
                     <button type="submit" class="btn btn-primary">Check status</button>

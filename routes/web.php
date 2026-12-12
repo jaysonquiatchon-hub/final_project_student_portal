@@ -151,7 +151,7 @@ Route::middleware(['auth', 'portal.access', EnsureUserRole::class.':admin'])
 
         // Students Management
         Route::resource('students', StudentController::class)
-            ->except(['create', 'store', 'destroy']);
+            ->except(['create', 'store']);
 
         Route::post('/students/{student}/enroll', [StudentController::class, 'enroll'])
             ->name('students.enroll');

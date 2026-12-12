@@ -13,17 +13,50 @@ use Illuminate\View\View;
 
 class CourseController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
+        $filters = $request->validate([
+            'search' => ['nullable', 'string', 'max:100'],
+            'program_id' => ['nullable', 'integer', Rule::exists('programs', 'id')],
+            'year_level' => ['nullable', 'integer', 'between:1,5'],
+        ]);
+        $search = trim($filters['search'] ?? '');
+
         $courses = Course::query()
             ->with('program')
             ->where('status', 'active')
+            ->when($search !== '', function ($query) use ($search): void {
+                $query->where(function ($courses) use ($search): void {
+                    $courses->where('code', 'like', '%'.$search.'%')
+                        ->orWhere('title', 'like', '%'.$search.'%');
+                });
+            })
+            ->when(
+                $filters['program_id'] ?? null,
+                fn ($query, $programId) => $query->where('program_id', $programId)
+            )
+            ->when(
+                $filters['year_level'] ?? null,
+                fn ($query, $yearLevel) => $query->where('year_level', $yearLevel)
+            )
             ->orderBy('program_id')
             ->orderBy('year_level')
             ->orderBy('code')
-            ->paginate(20);
+            ->paginate(20)
+            ->withQueryString();
 
-        return view('courses.index', compact('courses'));
+        $programs = Program::query()
+            ->whereHas('courses', fn ($query) => $query->where('status', 'active'))
+            ->orderBy('name')
+            ->get();
+
+        return view('courses.index', [
+            'courses' => $courses,
+            'programs' => $programs,
+            'search' => $search,
+            'programId' => $filters['program_id'] ?? '',
+            'yearLevel' => $filters['year_level'] ?? '',
+        ]);
     }
 
     public function create(): View

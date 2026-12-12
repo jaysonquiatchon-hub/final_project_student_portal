@@ -118,7 +118,7 @@ class StudentController extends Controller
                 'required',
                 'string',
                 'max:20',
-                Rule::unique('students', 'student_number')->ignore($student->id)
+                Rule::unique('students', 'student_number')->ignore($student->id),
             ],
             'first_name' => 'required|string|max:60',
             'middle_name' => 'nullable|string|max:60',
@@ -128,7 +128,7 @@ class StudentController extends Controller
                 'required',
                 'email',
                 Rule::unique('students', 'email')->ignore($student->id),
-                Rule::unique('users', 'email')->ignore($student->user_id)
+                Rule::unique('users', 'email')->ignore($student->user_id),
             ],
             'contact_number' => 'nullable|string|max:30',
             'address' => 'nullable|string|max:2000',
@@ -174,6 +174,16 @@ class StudentController extends Controller
 
         return redirect()->route('students.index')
             ->with('success', 'Student updated successfully.');
+    }
+
+    public function destroy(Student $student): RedirectResponse
+    {
+        $this->authorize('delete', $student);
+
+        $student->delete();
+
+        return redirect()->route('students.index')
+            ->with('success', 'Student permanently deleted.');
     }
 
     public function enroll(Request $request, Student $student): RedirectResponse

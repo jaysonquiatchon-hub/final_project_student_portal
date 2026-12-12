@@ -80,6 +80,21 @@
                         @can('update', $student)
                             <a href="{{ route('students.edit', $student) }}" class="btn btn-sm btn-outline-secondary">Edit</a>
                         @endcan
+
+                        @can('delete', $student)
+                            <button
+                                type="button"
+                                class="btn btn-sm btn-outline-danger"
+                                data-bs-toggle="modal"
+                                data-bs-target="#delete-student-modal-{{ $student->id }}"
+                                aria-label="Permanently delete {{ $student->full_name }}"
+                                title="Delete student permanently"
+                            >
+                                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                    <path d="M3 6h18M8 6V4h8v2m3 0-1 14H6L5 6m5 4v6m4-6v6" />
+                                </svg>
+                            </button>
+                        @endcan
                     </td>
                 </tr>
             @empty
@@ -92,6 +107,49 @@
         </tbody>
     </table>
 </div>
+
+@foreach ($students as $student)
+    @can('delete', $student)
+        <div
+            class="modal fade"
+            id="delete-student-modal-{{ $student->id }}"
+            tabindex="-1"
+            aria-labelledby="delete-student-modal-label-{{ $student->id }}"
+            aria-hidden="true"
+        >
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h2 class="modal-title fs-5" id="delete-student-modal-label-{{ $student->id }}">
+                            Delete student permanently?
+                        </h2>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p>
+                            Are you sure you want to permanently delete
+                            <strong>{{ $student->full_name }}</strong>?
+                        </p>
+                        <p class="mb-0">
+                            Their enrollment history and course links will also be deleted.
+                            This action cannot be undone.
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">
+                            Cancel
+                        </button>
+                        <form action="{{ route('students.destroy', $student) }}" method="POST">
+                            @csrf
+                            @method('DELETE')
+                            <button type="submit" class="btn btn-danger">Delete permanently</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    @endcan
+@endforeach
 
 {{ $students->links() }}
 @endsection
