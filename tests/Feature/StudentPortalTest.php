@@ -34,13 +34,15 @@ class StudentPortalTest extends TestCase
             ->assertDontSee('Create student account')
             ->assertDontSee('>Courses</a>', false)
             ->assertDontSee('Demo Credentials')
-            ->assertDontSee('password123');
+            ->assertDontSee('password123')
+            ->assertSee('Forgot Password?');
 
         $this->get(route('admin.login'))
             ->assertOk()
             ->assertSee('Administrator Login')
             ->assertSee('action="'.route('admin.login.submit').'"', false)
             ->assertDontSee('Student login')
+            ->assertDontSee('Forgot Password?')
             ->assertDontSee('>Courses</a>', false)
             ->assertDontSee('Create student account');
 

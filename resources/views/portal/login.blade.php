@@ -114,11 +114,13 @@
                                 </div>
                             @enderror
 
-                            <div class="text-end mt-2">
-                                <a href="{{ route('password.request') }}" class="small text-decoration-none">
-                                    Forgot Password?
-                                </a>
-                            </div>
+                            @if ($isStudentLogin)
+                                <div class="text-end mt-2">
+                                    <a href="{{ route('password.request') }}" class="small text-decoration-none">
+                                        Forgot Password?
+                                    </a>
+                                </div>
+                            @endif
                         </div>
 
                         <div class="d-grid mt-4">
